@@ -76,9 +76,10 @@ input[type=range]{width:200px;touch-action:pan-x}
 <script src="three.min.js"></script>
 <script src="tex.js"></script>
 <script src="doctor.js"></script>
-<script src="props.js"></script><script src="props2.js"></script><script src="props3.js"></script><script src="props4.js"></script><script src="props5.js"></script><script src="props6.js"></script><script src="audio.js"></script>
+<script src="props.js"></script><script src="props2.js"></script><script src="props3.js"></script><script src="props4.js"></script><script src="props5.js"></script><script src="props6.js"></script><script src="audio.js"></script><script src="props7.js"></script><script src="tex2.js"></script>
 <script>
 'use strict';
+let CH=1,CHY=0;
 const $=id=>document.getElementById(id);
 const CS=3,HH=3;
 const SET={sens:5,qual:'hi',diff:2,snd:1,vib:1,fx:1,tq:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('hh3_set')||'{}'))}catch(e){}
@@ -554,14 +555,14 @@ function cabTarget(){if(state!=='play'||P.hide)return null;let best=null,bd=9,pk
   const l=Math.hypot(dx,dz)||1;if((-dx*fx-dz*fz)/l<.3)continue;if(l<bd){bd=l;best=c}}
  if(!best)return pk;const ds=best.drawers,tk=ds.find(d=>d.item&&d.item.on&&d.open>.6);if(tk)return{c:best,act:'take',d:tk};
  const cl=ds.find(d=>d.tgt===0);return cl?{c:best,act:'open',d:cl,n:ds.indexOf(cl)+1}:null}
-function doAction(){const t=cabTarget();if(!t)return;if(t.act==='pick'){collect(t.it);setBtnA();return}const d=t.d;
+function doAction(){if(CH===2)return CH2.act();const t=cabTarget();if(!t)return;if(t.act==='pick'){collect(t.it);setBtnA();return}const d=t.d;
  if(t.act==='open'){d.tgt=1;sfx.drawer(t.c.x+t.c.fx*.4,t.c.z+t.c.fz*.4);events.push({x:t.c.x,z:t.c.z,r:4.5});vibe(15);if(d.item&&d.item.on){d.item.mesh.visible=true;say('في حاجة جوه الدرج! 👀',1800)}else say('الدرج فاضي',1400)}
  else collect(d.item);setBtnA()}
 function setBtnA(){const b=$('btnA'),t=cabTarget();if(!t){b.style.display='none';return}const txt=t.act==='pick'?'خد '+INAME[t.it.k]:t.act==='take'?'خد '+INAME[t.d.item.k]:'افتح الدرج '+t.n+'/'+t.c.drawers.length;if(b.textContent!==txt)b.textContent=txt;b.style.display='block'}
 function updDrawers(dt){for(const c of CABS)for(const d of c.drawers)if(d.open!==d.tgt){d.open+=(d.tgt-d.open)*Math.min(1,dt*9);if(Math.abs(d.tgt-d.open)<.01)d.open=d.tgt;d.g.position.z=d.open*.38}}
 /* ===== رمي إزازة ===== */
 const projs=[],bottleMat=new THREE.MeshBasicMaterial({color:0x8dffb0,transparent:true,opacity:.9}),shards=[],shardGeo=new THREE.TetrahedronGeometry(.045),shardMat=new THREE.MeshBasicMaterial({color:0xa8ffc8,transparent:true}),bottleGeo=new THREE.LatheGeometry([[.0,0],[.055,0],[.06,.02],[.06,.16],[.04,.21],[.022,.24],[.022,.3],[.03,.31],[0,.31]].map(a=>new THREE.Vector2(a[0],a[1])),8);
-function throwBottle(){if(state!=='play'||P.hide)return;if(inv.bottles<=0){say('مفيش إزازة');return}inv.bottles--;
+function throwBottle(){if(CH===2||state!=='play'||P.hide)return;if(inv.bottles<=0){say('مفيش إزازة');return}inv.bottles--;
  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),R=7+clamp(P.pitch+.3,0,1)*7;let d=.5,lx=P.x,lz=P.z;
  while(d<R){const nx=P.x+fx*d,nz=P.z+fz*d;if(blocked(cellOf(nx),cellOf(nz))||propHit(nx,nz,.15))break;lx=nx;lz=nz;d+=.3}
  const m=new THREE.Mesh(bottleGeo,bottleMat);m.position.set(P.x,P.eye-.2,P.z);m.add(glowSprite(0x9aff7a,1.2));scene.add(m);
@@ -571,7 +572,7 @@ function updProjs(dt){for(let i=projs.length-1;i>=0;i--){const q=projs[i];q.t+=d
  for(let i=shards.length-1;i>=0;i--){const q=shards[i];q.t+=dt;q.vy-=9*dt;const m=q.m;m.position.x+=q.vx*dt;m.position.z+=q.vz*dt;m.position.y=Math.max(.02,m.position.y+q.vy*dt);if(m.position.y<=.02){q.vx*=.85;q.vz*=.85;q.vy=0}m.rotation.x+=dt*9;m.material.opacity=Math.max(0,1-q.t/2.2);if(q.t>2.2){scene.remove(m);m.material.dispose();shards.splice(i,1)}}}
 /* ===== تلميح ===== */
 let hintLvl={},hintCool=0,runSeed=1,introCue=false,darkT=0,phT=6;
-function giveHint(){if(state!=='play')return;if(time<hintCool){say('استنى شوية قبل التلميح الجاي ⏳',1600);return}hintCool=time+20;
+function giveHint(){if(state!=='play')return;if(CH===2)return CH2.hint();if(time<hintCool){say('استنى شوية قبل التلميح الجاي ⏳',1600);return}hintCool=time+20;
  const ph=power?'exit':inv.fuse?'box':inv.storageOpen?'fuse':inv.keyS?'door':'key',n=hintLvl[ph]=(hintLvl[ph]||0)+1,rm=it=>it&&it.drawer?ZNAME[it.drawer.cab.zone]:'';
  const T={key:n<2?'المفتاح مخبّي في درج خزانة جوه إحدى الأوض (مش المخزن). افتح الأدراج واحد واحد.':'دور في خزانات أوضة '+rm(IBY.keyS)+'.',door:'المخزن أوضة في النص تحت. ادخلها بالمفتاح من الباب الجنوبي.',fuse:'الفيوز في درج خزانة جوه المخزن — افتح كل الأدراج.',box:'صندوق الكهربا في منتصف الممر الجنوبي.',exit:'الباب الكهربائي في أقصى الشرق من الممر الأوسط.'};
  say('💡 '+T[ph],4500)}
@@ -589,17 +590,17 @@ function applySave(sv){reset(sv.seed);const got=new Set(sv.got||[]);ITEMS.forEac
  Object.assign(inv,sv.inv);hintLvl=sv.hl||{};if(sv.power)setPower(true);P.bat=sv.bat;P.x=sv.x;P.z=sv.z;P.yaw=sv.yaw;
  const far=FLOORS.filter(f=>Math.hypot(f[0]-P.x,f[1]-P.z)>28&&!ROOMLOCKED(f)),f=far.length?far[Math.random()*far.length|0]:FLOORS[0];MON.x=f[0];MON.z=f[1];pickPatrol();updHud()}
 /* ===== الدورة ===== */
-function update(dt){time+=dt;updatePlayer(dt);updDoors(dt);updLamps(dt);monsterUpdate(dt);updDrawers(dt);updProjs(dt);
+function update(dt){if(CH===2)return CH2.update(dt);time+=dt;updatePlayer(dt);updDoors(dt);updLamps(dt);monsterUpdate(dt);updDrawers(dt);updProjs(dt);
  if(state!=='play')return;
  updFear(dt);if(!introCue&&time>=5){introCue=true;sfx.growl(MON.x,MON.z,6);say('سمعت صوت بعيد في الممر… 😨',3200)}
  spot.intensity=flick*2.6;glow.intensity=P.light&&P.bat>0?.35:.55;
  if(AC){const bi=danger>.05?1.1-danger*.75:99;beatT-=dt;if(beatT<=0&&danger>.05){sfx.beat();beatT=bi}creakT-=dt;if(creakT<=0){const a=Math.random()*6.28;sfx.creak(P.x+Math.cos(a)*9,P.z+Math.sin(a)*9);creakT=10+Math.random()*16}}
  mapT-=dt;if(mapT<=0){mapT=.25;markExplored()}if(mapOn)drawMap();setBtnH();setBtnA();updHud()}
-function frame(dt){if(state==='play')update(dt);else if(state==='cut')cutUpdate(dt);else if(state==='dead'){deadT+=dt;const u=monsterMesh.userData;u.armL.rotation.x=u.armR.rotation.x=-2.3+Math.sin(deadT*30)*.2;const s=1+Math.min(deadT,.4)*.12;monsterMesh.scale.set(s,s,s);shake=.04}
+function frame(dt){if(state==='play')update(dt);else if(state==='cut'){if(CH===2)CH2.cut(dt);else cutUpdate(dt)}else if(state==='dead'){deadT+=dt;const u=monsterMesh.userData;u.armL.rotation.x=u.armR.rotation.x=-2.3+Math.sin(deadT*30)*.2;const s=1+Math.min(deadT,.4)*.12;monsterMesh.scale.set(s,s,s);shake=.04}
  const k=state==='dead'?.0:1;
  const sh=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-dt*.3);
  const by=state==='play'&&P.moving&&!P.hide?Math.sin(P.bob)*(P.sprintOn?.06:.03):0;
- camera.position.set(P.x+sh,P.eye+by+sh,P.z);camera.rotation.set(P.pitch,P.yaw+(danger>.5?Math.sin(time*40)*.003*danger:0),0);
+ camera.position.set(P.x+sh,P.eye+by+sh+CHY,P.z);camera.rotation.set(P.pitch,P.yaw+(danger>.5?Math.sin(time*40)*.003*danger:0),0);
  $('dng').style.opacity=state==='dead'?.9:danger*.9;listener();fxUpdate(dt);fxRender()}
 function caught(hidden){if(state!=='play')return;if(P.hide){const l=P.hide;P.hide=null;l.mesh.visible=true;$('slits').style.display='none';P.x=l.x+l.fx*.9;P.z=l.z+l.fz*.9;MON.x=l.x+l.fx*1.8;MON.z=l.z+l.fz*1.8;P.yaw=Math.atan2(-l.fx,-l.fz)}
  state='dead';deadT=0;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);MON.x=P.x+fx*1.05;MON.z=P.z+fz*1.05;MON.ang=Math.atan2(-fx,-fz);monsterMesh.position.set(MON.x,0,MON.z);monsterMesh.rotation.y=MON.ang;P.eye=1.5;P.pitch=.5;
@@ -630,11 +631,11 @@ function cutUpdate(dt){cutT+=dt;const D=exitDoor,t=cutT,at=(k,f)=>{if(!cutF[k]&&
  at(15.0,()=>{const b=$('blk');if(b)b.style.opacity=1});
  if(t>=16.2&&!cutF.fin){cutF.fin=1;try{cutSrc&&cutSrc.stop()}catch(e){}cutSrc=null;if(cutGlow)cutGlow.visible=false;const b=$('blk');if(b)b.style.opacity=0;finishEnd()}
  for(let i=shards.length-1;i>=0;i--){const q=shards[i];q.t+=dt;q.vy-=9*dt;const m=q.m;m.position.x+=q.vx*dt;m.position.z+=q.vz*dt;m.position.y=Math.max(.02,m.position.y+q.vy*dt);if(m.position.y<=.02){q.vx*=.8;q.vz*=.8;q.vy=0}m.rotation.x+=dt*9;m.material.opacity=Math.max(0,1-q.t/(q.m.scale.x>1?2.4:1.0));if(q.t>(q.m.scale.x>1?2.4:1.0)){scene.remove(m);m.material.dispose();shards.splice(i,1)}}}
-function finishEnd(){state='end';sfx.win();$('hud').style.display='none';const t=Math.round((performance.now()-startAt)/1000);screen(`<div class="box"><h1>🏥 نهاية الفصل الأول</h1><p>الباب اتفتح… سلالم نازلة لتحت، وصوت خطوات بطيئة وراك.</p><p>فصل 1 خلص في <b>${t}</b> ثانية (${DIF[SET.diff].name}).</p><p class="tip">الفصل التاني: القبو — قريبًا.</p><div class="row"><button id="go" style="background:#1d5a36" onclick="begin()">العب تاني</button><button onclick="menu()">🏠 القائمة</button></div></div>`)}
+function finishEnd(){state='end';sfx.win();$('hud').style.display='none';const t=Math.round((performance.now()-startAt)/1000);screen(`<div class="box"><h1>🏥 نهاية الفصل الأول</h1><p>الباب اتفتح… سلالم نازلة لتحت، وصوت خطوات بطيئة وراك.</p><p>فصل 1 خلص في <b>${t}</b> ثانية (${DIF[SET.diff].name}).</p><p class="tip">الفصل التاني: القبو.</p><div class="row"><button id="go" style="background:#7a1f24" onclick="CH2.begin()">▶ الفصل التاني: القبو</button><button onclick="begin()">العب الفصل الأول تاني</button><button onclick="menu()">🏠 القائمة</button></div></div>`)}
 /* ===== القوائم ===== */
 const qLabel=()=>({hi:'عالية (ظلال)',mid:'متوسطة',lo:'منخفضة (أسرع)'}[SET.qual]);
-function menu(){state='menu';sub=false;$('hud').style.display='none';$('slits').style.display='none';screen(`<div class="box"><h1>🏥 مصحة الأمل</h1><p>الفصل الأول: الاستقبال. أخوك يوسف اختفى في المصحة المهجورة. جوه فيه حاجة <b>مبتشوفش… بس بتسمع كل حاجة</b>.</p>
- <div class="row">${readSave()?'<button id="go" onclick="resumeGame()">⏩ كمّل من آخر نقطة</button><button onclick="begin()">🔁 ابدأ من الأول</button>':'<button id="go" onclick="begin()">▶ ابدأ</button>'}<button onclick="settings()">⚙ الإعدادات</button><button onclick="howto()">❓ طريقة اللعب</button></div><p class="tip">الصعوبة: ${DIF[SET.diff].name} • الجودة: ${qLabel()}</p><p class="tip">الأفضل تلف الموبايل <b>عرضي</b> وتلبس سماعة 🎧 — الصوت اتجاهي</p></div>`)}
+function menu(){if(CH===2)CH2.leave();state='menu';sub=false;$('hud').style.display='none';$('slits').style.display='none';screen(`<div class="box"><h1>🏥 مصحة الأمل</h1><p>الفصل الأول: الاستقبال. أخوك يوسف اختفى في المصحة المهجورة. جوه فيه حاجة <b>مبتشوفش… بس بتسمع كل حاجة</b>.</p>
+ <div class="row">${readSave()?'<button id="go" onclick="resumeGame()">⏩ كمّل من آخر نقطة</button><button onclick="begin()">🔁 ابدأ من الأول</button>':'<button id="go" onclick="begin()">▶ ابدأ</button>'}<button onclick="settings()">⚙ الإعدادات</button><button onclick="howto()">❓ طريقة اللعب</button></div><div class="row"><button style="background:#3a1f4a" onclick="CH2.hasSave()?CH2.resume():CH2.begin()">🕳 الفصل الثاني: القبو (تجريبي)</button></div><p class="tip">الصعوبة: ${DIF[SET.diff].name} • الجودة: ${qLabel()}</p><p class="tip">الأفضل تلف الموبايل <b>عرضي</b> وتلبس سماعة 🎧 — الصوت اتجاهي</p></div>`)}
 function settings(){state='menu';sub=true;const on=v=>v?'شغّال':'مقفول';
  screen(`<div class="box"><h2>⚙ الإعدادات</h2>
  <div class="opt">الصعوبة<button onclick="SET.diff=SET.diff%3+1;saveSet();settings()">${DIF[SET.diff].name}</button></div>
@@ -658,8 +659,8 @@ function howto(){state='menu';sub=true;screen(`<div class="box"><h2>❓ طريق
  • <b>الصوت اتجاهي:</b> السماعة بتخليك تعرف هو فين.</div><button onclick="menu()">↩ رجوع</button></div>`)}
 const INTRO=`<div class="box"><h2>الفصل الأول: الاستقبال</h2><div class="paper">من تلات أسابيع اختفى أخويا يوسف. آخر رسالة منه كانت:<br><b>«هو هنا… مصحة الأمل… متجيش.»</b><br>جيت. والباب اتقفل ورايا.</div><button id="go" onclick="go()">ادخل</button></div>`;
 function enterFS(){try{const e=document.documentElement;e.requestFullscreen&&e.requestFullscreen().then(()=>window.screen.orientation&&window.screen.orientation.lock&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function resumeGame(){const sv=readSave();if(!sv)return begin();audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();applySave(sv);pushH();introShown=true;go(true)}
-function begin(){clearSave();audioInit();applySound();try{AC&&AC.resume()}catch(e){}try{const e=document.documentElement;e.requestFullscreen&&e.requestFullscreen().then(()=>window.screen.orientation&&window.screen.orientation.lock&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}
+function resumeGame(){if(CH===2)CH2.leave();const sv=readSave();if(!sv)return begin();audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();applySave(sv);pushH();introShown=true;go(true)}
+function begin(){if(CH===2)CH2.leave();clearSave();audioInit();applySound();try{AC&&AC.resume()}catch(e){}try{const e=document.documentElement;e.requestFullscreen&&e.requestFullscreen().then(()=>window.screen.orientation&&window.screen.orientation.lock&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}
  reset();pushH();if(!introShown){introShown=true;state='menu';screen(INTRO)}else go()}
 function go(resumed){$('screen').style.display='none';$('hud').style.display='block';state='play';startAt=performance.now();time=0;$('zone').textContent='';P.zone=-1;if(resumed)say('رجعت لآخر نقطة حفظ 💾',2600);else setTimeout(()=>{if(state==='play'){sfx.thud();vibe(120);say('الباب اتقفل ورايا 🔒',3000)}},700)}
 function pause(){if(state!=='play')return;state='pause';input.f=input.s=0;stick.id=null;setStick(false);sprintOn(false);pauseAt=performance.now();try{AC&&AC.suspend()}catch(e){}
@@ -680,7 +681,7 @@ function toggleCrouch(){if(state!=='play'||P.hide)return;P.crouch=!P.crouch;$('b
 const bind=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});
 bind('btnA',doAction);bind('btnT',throwBottle);bind('btnHint',giveHint);bind('btnL',toggleLight);bind('btnC',toggleCrouch);bind('btnH',toggleHide);bind('btnP',pause);bind('btnM',()=>{mapOn=!mapOn;mapC.style.display=mapOn?'block':'none';if(mapOn)drawMap()});
 $('btnR').addEventListener('pointerdown',e=>{e.preventDefault();sprintOn(true)});['pointerup','pointercancel','pointerleave'].forEach(n=>$('btnR').addEventListener(n,()=>sprintOn(false)));
-const K={};addEventListener('keydown',e=>{if(K[e.code])return;K[e.code]=1;if(e.code==='KeyF')toggleLight();if(e.code==='KeyC')toggleCrouch();if(e.code==='KeyE'){cabTarget()?doAction():toggleHide()}if(e.code==='KeyG')throwBottle();if(e.code==='KeyH')giveHint();if(e.code==='KeyM')$('btnM').dispatchEvent(new Event('pointerdown'));if(e.shiftKey||e.code==='ShiftLeft')sprintOn(true);key()});addEventListener('keyup',e=>{K[e.code]=0;if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprintOn(false);key()});
+const K={};addEventListener('keydown',e=>{if(K[e.code])return;K[e.code]=1;if(e.code==='KeyF')toggleLight();if(e.code==='KeyC')toggleCrouch();if(e.code==='KeyE'){CH===2?CH2.act():cabTarget()?doAction():toggleHide()}if(e.code==='KeyG')throwBottle();if(e.code==='KeyH')giveHint();if(e.code==='KeyM')$('btnM').dispatchEvent(new Event('pointerdown'));if(e.shiftKey||e.code==='ShiftLeft')sprintOn(true);key()});addEventListener('keyup',e=>{K[e.code]=0;if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprintOn(false);key()});
 function key(){input.kf=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);input.ks=(K.KeyD?1:0)-(K.KeyA?1:0);if(K.ArrowLeft)P.yaw+=.05;if(K.ArrowRight)P.yaw-=.05}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause();else if(!document.hidden&&state==='play')try{AC&&AC.resume()}catch(e){}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -691,5 +692,6 @@ applyQuality();if(SET.tq)applyTq();reset();menu();pushH();requestAnimationFrame(
 window.__g={cutT:()=>cutT,finish,input,P,MON,inv,doors,ITEMS,IBY,PROPS,CABS,LOCKERS,cabTarget,doAction,throwBottle,giveHint,checkpoint,readSave,clearSave,applySave,resumeGame,placeItems,projs,updFear,seed:()=>runSeed,FUSEBOX,get state(){return state},set state(v){state=v},get power(){return power},frame,update,begin,go,reset,menu,settings,howto,pause,resume,toggleHide,collect,caught,bfs,los,camera,scene,renderer,monsterMesh,events,isLocked,propsOK,time:()=>time,danger:()=>danger,doorAt,closePaper,SET,spot};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="ch2.js"></script>
 </body>
 </html>
