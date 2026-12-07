@@ -35,7 +35,7 @@ let fogCol0=0,shB=null;const fogOld=scene.fog.density,ambOld=ambient.intensity;
 /* ---------- مواد (نفس خامات الفصل الأول: plaster / tile / rough / metal2) ---------- */
 const WTINT=[0xa3aea8,0x6d6760,0xa0b0a4,0x9ea3a0];
 function envMat(map,src,col,ns,vc){const m=phong(map,{vertexColors:vc!==false});m.side=THREE.DoubleSide;skin(m,src,col,ns);return m}
-function mat3(k,col,ns){const m=new THREE.MeshPhongMaterial({map:WALLTEX[0],vertexColors:true,color:col,shininess:5,specular:0x0c0c0c,side:THREE.DoubleSide});imgTex('tex/'+k+'.jpg',t=>{t.anisotropy=8;m.map=t;m.needsUpdate=true});imgTex('tex/'+k+'N.jpg',t=>{t.anisotropy=8;m.normalMap=t;m.normalScale.set(ns||1,ns||1);m.needsUpdate=true});return m}
+function mat3(k,col,ns){const m=new THREE.MeshPhongMaterial({map:WALLTEX[0],vertexColors:true,color:col,shininess:5,specular:0x0c0c0c,side:THREE.DoubleSide});if(window.TEX4&&TEX4[k]){imgTex(TEX4[k],t=>{t.anisotropy=8;m.map=t;m.needsUpdate=true});imgTex(TEX4[k+'N'],t=>{t.anisotropy=8;m.normalMap=t;m.normalScale.set(ns||1,ns||1);m.needsUpdate=true})}else skin(m,'plaster',col,ns);return m}
 function imgTex(src,cb){if(!src)return;const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;cb(t)};im.src=src}
 const aoAt=(l,x,y)=>{let n=0;for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]])if(!isOpen(cell(l,x+a,y+b)))n++;return 1-.06*n};
 /* ---------- بناء الأدوار ---------- */
@@ -178,7 +178,7 @@ function buildDeco(){brokenHole();
   const bt=document.createElement('canvas');bt.width=bt.height=256;const c=bt.getContext('2d'),r=rng(9);const gr=c.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,'rgba(0,0,0,.92)');gr.addColorStop(.55,'rgba(10,8,6,.7)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,256,256);for(let i=0;i<40;i++){c.fillStyle='rgba(0,0,0,'+(r()*.3)+')';c.beginPath();c.arc(r()*256,r()*256,r()*18,0,7);c.fill()}
   const bT=new THREE.CanvasTexture(bt);[[GEN.x+3.8,GEN.z-4.6,7],[GEN.x+1,GEN.z-3,5]].forEach(([x,z,s])=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({map:bT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));p.rotation.x=-Math.PI/2;p.position.set(x,.02,z);root.add(p)});
   /* بوابة المولّد */
-  const gt=new THREE.Group(),im=metalM();for(let i=0;i<9;i++){const r2=new THREE.Mesh(new THREE.BoxGeometry(.1,2.8,.1),im);r2.position.set(0,1.4,-1.35+i*.34);gt.add(r2)}[.5,1.5,2.5].forEach(y=>{const r2=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,3),im);r2.position.set(0,y,0);gt.add(r2)});const lk=new THREE.Mesh(new THREE.BoxGeometry(.25,.3,.2),im);lk.position.set(-.15,1.3,0);gt.add(lk);const gm2=metalM();gm2.color.setHex(0x3c342d);const pl=new THREE.Mesh(new THREE.BoxGeometry(.14,HH,CS+.04),gm2);pl.position.set(0,HH/2,0);gt.add(pl);[-1.2,-.4,.4,1.2].forEach(z=>{const rb=new THREE.Mesh(new THREE.BoxGeometry(.22,HH,.16),im);rb.position.set(-.05,HH/2,z);gt.add(rb)});gt.position.set(GATE.x,0,GATE.z);root.add(gt);S.gate3d=gt}
+  const gt=new THREE.Group(),im=metalM();for(let i=0;i<9;i++){const r2=new THREE.Mesh(new THREE.BoxGeometry(.1,2.8,.1),im);r2.position.set(0,1.4,-1.35+i*.34);gt.add(r2)}[.5,1.5,2.5].forEach(y=>{const r2=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,3),im);r2.position.set(0,y,0);gt.add(r2)});const lk=new THREE.Mesh(new THREE.BoxGeometry(.25,.3,.2),im);lk.position.set(-.15,1.3,0);gt.add(lk);const gm2=metalM();gm2.color.setHex(0x3c342d);const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,HH,CS+.04),gm2);pl.position.set(.16,HH/2,0);gt.add(pl);gt.position.set(GATE.x,0,GATE.z);root.add(gt);S.gate3d=gt}
  /* ديكور صغير: جراكن/إطارات/شنط على الحيطان */
  [['tyre',0,43,5,.4,0],['jerrycan',0,24,13,.15,0],['can',0,27,14,0,0],['suitcase',0,53,22,.3,.4],['trashbag',0,12,24,0,.3],['crutches',0,66,20,0,0]].forEach(([k,l,x,z,ry,r])=>{prop(k,l,x,z,ry,r)});
  [['jerrycan',1,19,17],['wheelchair',1,46,12],['bed',1,28,16]].forEach(([k,l,x,z])=>prop(k,l,x,z,rnd()*6,.5));
@@ -319,7 +319,7 @@ function updWaiters(dt){let dg=0;const lit=P.light&&S.lvl===0&&!S.cut;
   if(!S.awake){setAnim(w.g,'idle',dt,.9);w.g.position.set(w.x,0,w.z);w.g.rotation.y=w.ang=w.hy;if(d<1.2&&S.lvl===0&&P.light)dg=Math.max(dg,.3);continue}
   if(lit&&d<14&&los(w.x,w.z,P.x,P.z,0)){see=true;w.last={x:P.x,z:P.z};w.alert=Math.min(1,w.alert+dt*1.4);w.path=null}else w.alert=Math.max(0,w.alert-dt*.35);
   w.seen=see;let tx=0,tz=0,sp=0,go=false;
-  if(see){tx=P.x;tz=P.z;sp=1.15+(w.alert>.5?.4:0);go=true}
+  if(see){tx=P.x;tz=P.z;sp=w.alert>.55&&d<11?2.9:1.3+w.alert*.5;go=true}
   else if(w.alert>0&&w.last){if(!w.path){w.path=bfsPath(Math.floor(w.x/CS),Math.floor(w.z/CS),Math.floor(w.last.x/CS),Math.floor(w.last.z/CS))||[];w.pathLure=1}sp=.95;
    if(w.path.length){const c2=w.path[0];tx=(c2[0]+.5)*CS;tz=(c2[1]+.5)*CS;go=true;if(Math.hypot(tx-w.x,tz-w.z)<.7)w.path.shift()}else{w.last=null;w.alert=0;w.path=null;w.pause=1.5+rnd()*3}}
   else{if(w.pathLure){w.path=null;w.pathLure=0}
@@ -328,7 +328,7 @@ function updWaiters(dt){let dg=0;const lit=P.light&&S.lvl===0&&!S.cut;
     if(w.path&&w.path.length){const c2=w.path[0];tx=(c2[0]+.5)*CS+(w.jx||0);tz=(c2[1]+.5)*CS+(w.jz||0);go=true;sp=.62+(w.spd||0);if(Math.hypot(tx-w.x,tz-w.z)<.6){w.path.shift();w.jx=(rnd()-.5)*.9;w.jz=(rnd()-.5)*.9;if(!w.path.length){w.path=null;w.pause=3+rnd()*9}}}}}
   const l=Math.hypot(tx-w.x,tz-w.z);if(go&&l>.15){const mx=(tx-w.x)/l*sp*dt,mz=(tz-w.z)/l*sp*dt;let mvd=false;if(free(w.x+mx,w.z,.3,0)){w.x+=mx;mvd=true}if(free(w.x,w.z+mz,.3,0)){w.z+=mz;mvd=true}w.ang+=ang(w.ang,Math.atan2(tx-w.x,tz-w.z))*Math.min(1,3*dt);if(!mvd)w.path=null}
   else{sp=0;if(!see&&w.alert===0&&Math.random()<.004)w.hy=w.ang+(rnd()-.5)*2.2;if(!see)w.ang+=ang(w.ang,w.hy)*Math.min(1,.8*dt)}
-  w.ph+=dt*(sp>0?4.2:.9);setAnim(w.g,sp>0?'walk':'idle',dt,sp>0?sp/.8:1);w.g.position.set(w.x,0,w.z);w.g.rotation.y=w.ang;
+  w.ph+=dt*(sp>0?4.2:.9);setAnim(w.g,sp>2?'run':sp>0?'walk':'idle',dt,sp>2?sp/4.2:sp>0?sp/.8:1);w.g.position.set(w.x,0,w.z);w.g.rotation.y=w.ang;
   if(sp>.4&&AC&&Math.floor(w.ph/Math.PI)!==Math.floor((w.ph-dt*4.2)/Math.PI))sfx.stepM(w.x,w.z,.18*(S.flood>.03?1.6:1));
   if(see){dg=Math.max(dg,Math.min(1,(14-d)/12));if(d<.95&&w.alert>.12)return die('المنتظرين',' وصلوا لك. مش بيأذوك… بس إيديهم باردة، وفضلوا ماسكينك لحد ما النور خلص.')}
   else if(S.lvl===0&&d<7&&los(w.x,w.z,P.x,P.z,0)){dg=Math.max(dg,P.light?.2*(1-d/7):.28*(1-d/7)+(d<1.3?.12:0))}}
