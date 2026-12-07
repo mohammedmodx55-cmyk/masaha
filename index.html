@@ -79,7 +79,7 @@ input[type=range]{width:200px;touch-action:pan-x}
 <script src="props.js"></script><script src="props2.js"></script><script src="props3.js"></script><script src="props4.js"></script><script src="props5.js"></script><script src="props6.js"></script><script src="audio.js"></script><script src="props7.js"></script><script src="props8.js"></script><script src="humans.js"></script><script src="audio2.js"></script><script src="tex2.js"></script>
 <script>
 'use strict';
-let CH=1,CHY=0;
+let CH=1,CHY=0,CHR=0,CHB=0,CHP=0;const LK2={y:0,p:0};
 const $=id=>document.getElementById(id);
 const CS=3,HH=3;
 const SET={sens:5,qual:'hi',diff:2,snd:1,vib:1,fx:1,tq:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('hh3_set')||'{}'))}catch(e){}
@@ -599,8 +599,8 @@ function update(dt){if(CH===2)return CH2.update(dt);time+=dt;updatePlayer(dt);up
 function frame(dt){if(state==='play')update(dt);else if(state==='cut'){if(CH===2)CH2.cut(dt);else cutUpdate(dt)}else if(state==='dead'){deadT+=dt;const u=monsterMesh.userData;u.armL.rotation.x=u.armR.rotation.x=-2.3+Math.sin(deadT*30)*.2;const s=1+Math.min(deadT,.4)*.12;monsterMesh.scale.set(s,s,s);shake=.04}
  const k=state==='dead'?.0:1;
  const sh=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-dt*.3);
- const by=state==='play'&&P.moving&&!P.hide?Math.sin(P.bob)*(P.sprintOn?.06:.03):0;
- camera.position.set(P.x+sh,P.eye+by+sh+CHY,P.z);camera.rotation.set(P.pitch,P.yaw+(danger>.5?Math.sin(time*40)*.003*danger:0),0);
+ const by=CH===2?CHB:state==='play'&&P.moving&&!P.hide?Math.sin(P.bob)*(P.sprintOn?.06:.03):0;
+ camera.position.set(P.x+sh,P.eye+by+sh+CHY,P.z);camera.rotation.set(P.pitch+(CH===2?CHP:0),P.yaw+(danger>.5?Math.sin(time*40)*.003*danger:0),CH===2?CHR:0);
  $('dng').style.opacity=state==='dead'?.9:danger*.9;listener();fxUpdate(dt);fxRender()}
 function caught(hidden){if(state!=='play')return;if(P.hide){const l=P.hide;P.hide=null;l.mesh.visible=true;$('slits').style.display='none';P.x=l.x+l.fx*.9;P.z=l.z+l.fz*.9;MON.x=l.x+l.fx*1.8;MON.z=l.z+l.fz*1.8;P.yaw=Math.atan2(-l.fx,-l.fz)}
  state='dead';deadT=0;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);MON.x=P.x+fx*1.05;MON.z=P.z+fz*1.05;MON.ang=Math.atan2(-fx,-fz);monsterMesh.position.set(MON.x,0,MON.z);monsterMesh.rotation.y=MON.ang;P.eye=1.5;P.pitch=.5;
@@ -673,7 +673,7 @@ const stick={id:null,x0:0,y0:0},looks=new Map();
 function setStick(show,x,y,kx,ky){const b=$('stickBase'),k=$('stickKnob');b.style.display=k.style.display=show?'block':'none';if(show){b.style.left=x-60+'px';b.style.top=y-60+'px';k.style.left=kx-27+'px';k.style.top=ky-27+'px'}}
 addEventListener('pointerdown',e=>{if(state!=='play'||e.target.closest('button'))return;e.preventDefault();if(e.clientX<innerWidth*.45&&stick.id===null){stick.id=e.pointerId;stick.x0=e.clientX;stick.y0=e.clientY;setStick(true,e.clientX,e.clientY,e.clientX,e.clientY)}else looks.set(e.pointerId,[e.clientX,e.clientY])},{passive:false});
 addEventListener('pointermove',e=>{if(state!=='play')return;if(e.pointerId===stick.id){let dx=e.clientX-stick.x0,dy=e.clientY-stick.y0;const l=Math.hypot(dx,dy),m=55;if(l>m){dx=dx/l*m;dy=dy/l*m}input.s=dx/m;input.f=-dy/m;setStick(true,stick.x0,stick.y0,stick.x0+dx,stick.y0+dy)}
- else if(looks.has(e.pointerId)){const o=looks.get(e.pointerId);P.yaw-=(e.clientX-o[0])*.0009*SET.sens;P.pitch=clamp(P.pitch-(e.clientY-o[1])*.0007*SET.sens,-1.2,1.2);looks.set(e.pointerId,[e.clientX,e.clientY])}});
+ else if(looks.has(e.pointerId)){const o=looks.get(e.pointerId);if(CH===2){LK2.y-=(e.clientX-o[0])*.0009*SET.sens;LK2.p-=(e.clientY-o[1])*.0007*SET.sens}else{P.yaw-=(e.clientX-o[0])*.0009*SET.sens;P.pitch=clamp(P.pitch-(e.clientY-o[1])*.0007*SET.sens,-1.2,1.2)}looks.set(e.pointerId,[e.clientX,e.clientY])}});
 const up=e=>{if(e.pointerId===stick.id){stick.id=null;input.s=input.f=0;setStick(false)}looks.delete(e.pointerId)};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 function toggleLight(){if(state!=='play')return;if(P.bat<=0){say('مفيش بطارية!');return}P.light=!P.light;$('btnL').classList.toggle('on',P.light);sfx.click()}
 const sprintOn=v=>{P.sprint=v;$('btnR').classList.toggle('on',v)};
