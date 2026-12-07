@@ -35,6 +35,7 @@ let fogCol0=0,shB=null;const fogOld=scene.fog.density,ambOld=ambient.intensity;
 /* ---------- مواد (نفس خامات الفصل الأول: plaster / tile / rough / metal2) ---------- */
 const WTINT=[0xa3aea8,0x6d6760,0xa0b0a4,0x9ea3a0];
 function envMat(map,src,col,ns,vc){const m=phong(map,{vertexColors:vc!==false});m.side=THREE.DoubleSide;skin(m,src,col,ns);return m}
+function mat3(k,col,ns){const m=new THREE.MeshPhongMaterial({map:WALLTEX[0],vertexColors:true,color:col,shininess:5,specular:0x0c0c0c,side:THREE.DoubleSide});imgTex(window.TEX3&&TEX3[k],t=>{t.anisotropy=8;m.map=t;m.needsUpdate=true});imgTex(window.TEX3&&TEX3[k+'N'],t=>{t.anisotropy=8;m.normalMap=t;m.normalScale.set(ns||1,ns||1);m.needsUpdate=true});return m}
 function imgTex(src,cb){if(!src)return;const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;cb(t)};im.src=src}
 const aoAt=(l,x,y)=>{let n=0;for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]])if(!isOpen(cell(l,x+a,y+b)))n++;return 1-.15*n};
 /* ---------- بناء الأدوار ---------- */
@@ -93,9 +94,9 @@ function build(){if(built)return;built=true;root=new THREE.Group();root.visible=
  buildLevel(0);buildLevel(1);xl.forEach(l=>root.add(l));
  /* مواد الحيطان والأرض/السقف: نفس خامات الفصل الأول */
  for(let l=0;l<2;l++){const tm=envMat(FLOORTEX,'tile',0x93a39a,1.3);tm.emissive=new THREE.Color(0x070908);{const me=addGeo2('c2t'+l,tm);if(me)me.castShadow=true}const trm=envMat(WALLTEX[0],'plaster',0x77756f,1.4);addGeo2('c2tr'+l,trm)}
- for(let l=0;l<2;l++)for(let zt=0;zt<4;zt++){const mm=envMat(WALLTEX[0],'plaster',WTINT[zt],1.2);mm.emissive=new THREE.Color(0x171917);const me=addGeo2('c2w'+l+'z'+zt,mm);if(me)matW.push(mm)}
- {const mm=envMat(FLOORTEX,'tile',0x8e8d86,1.4);mm.emissive=new THREE.Color(0x070807);addGeo2('c2f0',mm);matF.push(mm);const m1=envMat(FLOORTEX,'tile',0xb4b3ac,1.4);addGeo2('c2f1',m1)}
- addGeo2('c2c0',envMat(CEILTEX,'rough',0x5e5a54,1));addGeo2('c2c1',envMat(CEILTEX,'rough',0x6a6660,1));
+ for(let l=0;l<2;l++)for(let zt=0;zt<4;zt++){const mm=mat3(['dp','cb','rp','cb'][zt],[0xd2d4ce,0x8a847e,0xcdd2ca,0x9a9792][zt],1.1);mm.emissive=new THREE.Color(0x171917);const me=addGeo2('c2w'+l+'z'+zt,mm);if(me)matW.push(mm)}
+ {const mm=envMat(FLOORTEX,'tile',0x8e8d86,1.4);mm.emissive=new THREE.Color(0x070807);addGeo2('c2f0',mm);matF.push(mm);const m1=mat3('wf',0xc4bcb0,1);addGeo2('c2f1',m1)}
+ addGeo2('c2c0',mat3('rp',0x6e6b66,1));addGeo2('c2c1',mat3('rp',0x7a7772,1));
  {const pm=new THREE.MeshPhongMaterial({vertexColors:true,color:0x6f736d,shininess:2,side:THREE.DoubleSide});skin(pm,'plaster',0x6f736d,1);addGeo2('c2pit',pm)}
  /* ديكالات (شقوق/بقع/دم) */
  {const r=rng(404);faces2.forEach(f=>{if(r()>.2)return;const q=r(),t=q<.2?6:q<.4?4:q<.55?3:q<.68?1:q<.76?2:q<.88?10+(r()*4|0):7+(r()*3|0),sz=t>=7?1.9:t===6?2.2:1.3,off=(r()-.5)*1.1,yy=f.y0+.7+r()*.7,
