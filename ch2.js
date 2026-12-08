@@ -4,6 +4,7 @@
 const CH2=(()=>{
 const W=58,H=36,FY=3.6,rnd=rng(2005),QL=(()=>{try{return localStorage.getItem('c2q')||'2'}catch(e){return '2'}})(),SAFE=QL==='0',TMAX=QL==='2'?4096:2048;
 const cc=x=>(x+.5)*CS;
+const BEDS=.0102,BEDR=0;
 /* ---------- الخريطة ---------- */
 const mkG=v=>Array.from({length:H},()=>Array(W).fill(v));
 const L=[mkG('#'),mkG('#')],Z=[mkG(0),mkG(0)];
@@ -48,7 +49,7 @@ const metalM=()=>{const m=new THREE.MeshPhongMaterial({color:0x6a5a4a,shininess:
 function addMesh(g,mat,x,y,z,cast){const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=!!cast;root.add(m);return m}
 const col=(x0,z0,x1,z1,l)=>{const c={x0,z0,x1,z1,l};colls.push(c);return c};
 const colC=(x,z,r,l)=>col(x-r,z-r,x+r,z+r,l);
-function prop(kind,l,x,z,ry,r,sc,y0){const y=(l?FY:0)+(y0||0);let g=null;if(window.PROPS3D&&PROPS3D[kind])g=p3inst(kind,sc||1,true);else if(PROPGEO[kind]){g=new THREE.Mesh(PROPGEO[kind](),propMat);g.castShadow=true;g.receiveShadow=true}
+function prop(kind,l,x,z,ry,r,sc,y0){const y=(l?FY:0)+(y0||0);let g=null;if(kind==='bed'&&window.PROPS3D&&PROPS3D.hosp_bed){g=p3inst('hosp_bed',BEDS,true);ry=(ry||0)+BEDR}else if(window.PROPS3D&&PROPS3D[kind])g=p3inst(kind,sc||1,true);else if(PROPGEO[kind]){g=new THREE.Mesh(PROPGEO[kind](),propMat);g.castShadow=true;g.receiveShadow=true}
  if(!g)return null;g.position.set(x,y,z);g.rotation.y=ry||0;root.add(g);if(r)colC(x,z,r,l);return g}
 function lampC(l,x,z,colr,I,sz,o){const y=(l?FY:0)+HH-.35,s=glowSprite(colr,sz||1.3);s.position.set(x,y,z);root.add(s);const hz=glowSprite(colr,4.6);hz.position.set(x,y-.2,z);root.add(hz);const e={x,y:y-.1,z,l,col:colr,I,fl:false,seed:x*3+z,spr:s,hz,hzO:.16};Object.assign(e,o||{});lights.push(e);return e}
 function lamp(l,x,z,I,o){const y=(l?FY:0)+HH-.12;let g=p3inst('fluorescent_lamp',1.15,false);if(!g)g=new THREE.Mesh(new THREE.BoxGeometry(1.2,.06,.14),new THREE.MeshBasicMaterial({color:0xdde8d8}));
@@ -179,9 +180,9 @@ function buildDeco(){const mt=metalM();
  {const g=p3inst('boiler',.27,true)||p3inst('water_tank',.016,true);if(g){g.position.set(158,0,86.5);g.rotation.y=Math.PI/2;root.add(g)}colC(158,86.5,1.8,0);prop('cabinet',0,162.8,92,-Math.PI/2,.5);prop('crates',0,153,94,.3,.8)}
  /* --- قاعة المولّد --- */
  {const gm=metalM();gm.color.setHex(0x3c3c40);const bx=(w,h,d,x,y,z,mm)=>addMesh(new THREE.BoxGeometry(w,h,d),mm||gm,x,y,z,true),gx=GEN.x,gz=GEN.z;
-  bx(1.7,1.5,4.2,gx,.75,gz);bx(1.5,1.1,1.5,gx,2.05,gz-1.2);const fw=addMesh(new THREE.CylinderGeometry(.7,.7,.25,16),gm,gx,1,gz+2.4,true);fw.rotation.x=Math.PI/2;bx(.35,2.6,.35,gx+.5,2.6,gz-2);bx(3,.15,.15,gx-.2,2.9,gz-1.2);
-  col(gx-1,gz-2.5,gx+1,gz+3.3,0);
-  const lm=new THREE.MeshBasicMaterial({color:0x330000});dyn.genLamp=addMesh(new THREE.SphereGeometry(.12,8,8),lm,gx+.95,1.8,gz+.3);dyn.genLampM=lm;
+  const gg=genMesh();if(gg){gg.g.position.set(gx,0,gz);gg.g.rotation.y=-Math.PI/2;root.add(gg.g);dyn.gen2=gg}else{bx(1.7,1.5,4.2,gx,.75,gz)}
+  col(gx-2.3,gz-1.2,gx+2.4,gz+1.2,0);
+  const lm=new THREE.MeshBasicMaterial({color:0x330000});dyn.genLamp=addMesh(new THREE.SphereGeometry(.1,8,8),lm,gx+.3,1.62,gz+1.05);dyn.genLampM=lm;
   const g2=p3inst('boiler',.27,true);if(g2){g2.position.set(gx-1.2,0,gz+4.6);root.add(g2);colC(gx-1.2,gz+4.6,1.8,0)}
   /* مصعد وراه (مبين من القضبان) */
   const em=new THREE.MeshBasicMaterial({color:0x1b2220});dyn.elevM=em;const el=new THREE.Mesh(new THREE.PlaneGeometry(5.5,2.8),em);el.position.set(75.2,1.4,cc(31));el.rotation.y=Math.PI/2;root.add(el);
@@ -191,6 +192,9 @@ function buildDeco(){const mt=metalM();
  /* --- مصابيح ثابتة --- */
  buildLamps();
 }
+function genMesh(){const G=window.GEN2;if(!G)return null;const u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};
+ const mk=o=>{const g=new THREE.BufferGeometry(),p=u8(o.p),n=u8(o.n),c=u8(o.c),i=u8(o.i);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p.buffer),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(n.buffer),v=>v/127),3));g.setAttribute('color',new THREE.BufferAttribute(Float32Array.from(c,v=>v/255),3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(i.buffer),1));return g};
+ const mat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:38,specular:0x3a3a3a}),g=new THREE.Group(),st=new THREE.Mesh(mk(G.static),mat),sp=new THREE.Mesh(mk(G.spin),mat);st.castShadow=st.receiveShadow=sp.castShadow=sp.receiveShadow=true;sp.position.fromArray(G.pivot);g.add(st);g.add(sp);return{g,st,sp,v:0}}
 function rubbleAt(x,z,s){if(!s)return;const m=new THREE.MeshPhongMaterial({color:0x4d4a45,shininess:3});skin(m,'rough',0x6a665e,1);for(let i=0;i<12;i++){const q=.3+rnd()*.6,b=new THREE.Mesh(new THREE.BoxGeometry(q*(.8+rnd()),q*(.5+rnd()*.7),q*(.8+rnd())),m);b.position.set(x+(rnd()-.5)*s,q*.3,z+(rnd()-.5)*s);b.rotation.set(rnd()*3,rnd()*3,rnd()*3);b.castShadow=b.receiveShadow=true;root.add(b)}}
 function blackBlot(x,z,s){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const p=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));p.rotation.x=-Math.PI/2;p.position.set(x,.03,z);root.add(p)}
 function buildLamps(){
@@ -246,14 +250,15 @@ function exitBed(){const h=S.hid;S.hid=null;if(h){P.x=h.px;P.z=h.pz}P.eye=1.6}
 /* ---------- الأغراض (على الأرض) ---------- */
 const ITEMS2=[
  {id:'crowbar',k:'crowbar',l:1,x:24.2,z:9.1,y:.96,name:'عتلة 🔧'},{id:'d1',k:'note',l:1,x:24.9,z:8.5,y:.96,note:'d1'},
- {id:'jerry',k:'jerry',l:0,x:43.4,z:44,y:.02,name:'جركن وقود ⛽',vis:()=>F().storeOpen},
+ {id:'jerry',k:'jerry',l:0,x:39.6,z:43.6,y:.02,name:'جركن وقود ⛽',vis:()=>F().storeOpen},
  {id:'d2',k:'note',l:0,x:24,z:41.6,y:.05,note:'d2'},{id:'d3',k:'note',l:0,x:60,z:65.8,y:.05,note:'d3'},
  {id:'rkey',k:'rkey',l:0,x:155.5,z:90,y:.05,name:'مفتاح صدّي 🗝️'},{id:'b1',k:'note',l:0,x:160.5,z:94,y:.05,note:'b1'},
  {id:'r1',k:'note',l:0,x:141.8,z:58.7,y:1.0,note:'r1'},{id:'r2',k:'note',l:0,x:143.4,z:58.2,y:1.0,note:'r2'},{id:'r3',k:'note',l:0,x:142.5,z:60,y:.05,note:'r3'},
  {id:'gkey',k:'gkey',l:0,x:0,z:0,y:.05,name:'مفتاح المولّد 🔑',vis:()=>F().hunter&&!F().gkey}];
+const JS=.45;
 function buildItems(){ITEMS2.forEach(d=>{const g=new THREE.Group();let m;const bm=()=>new THREE.MeshPhongMaterial({color:0x7d6a58,shininess:6});
  if(d.k==='crowbar')m=new THREE.Mesh(merge([Bx(.04,.04,.9,0,0,0,0x7d3a22),Bx(.04,.04,.2,0,0,.5,0x7d3a22,0)]),new THREE.MeshBasicMaterial({vertexColors:true}));
- else if(d.k==='jerry'){const j=p3inst('jerrycan',1,true);m=j||new THREE.Mesh(merge([Bx(.35,.45,.18,0,.22,0,0xaa2a1a),Bx(.1,.08,.1,.1,.5,0,0x222222)]),new THREE.MeshBasicMaterial({vertexColors:true}))}
+ else if(d.k==='jerry'){const j=p3inst('gas_tank',JS,true);m=j||new THREE.Mesh(merge([Bx(.35,.45,.18,0,.22,0,0xaa2a1a),Bx(.1,.08,.1,.1,.5,0,0x222222)]),new THREE.MeshBasicMaterial({vertexColors:true}))}
  else if(d.k==='rkey'||d.k==='gkey')m=new THREE.Mesh(merge([{g:new THREE.TorusGeometry(.09,.03,6,12),x:-.1,y:0,z:0,c:d.k==='rkey'?0x6a3a22:0xd8b84a},Bx(.3,.04,.04,.1,0,0,d.k==='rkey'?0x6a3a22:0xd8b84a),Bx(.04,.1,.04,.2,-.06,0,d.k==='rkey'?0x6a3a22:0xd8b84a)]),new THREE.MeshBasicMaterial({vertexColors:true}));
  else m=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.5),new THREE.MeshPhongMaterial({color:0xcfc8b0,shininess:2}));
  g.add(m);const gs=glowSprite(d.k==='note'?0xfff0c8:0xffd9a0,1.3);gs.material.opacity=0;g.add(gs);d.glow=gs;
@@ -517,7 +522,7 @@ function update(dt){S.t+=dt;time+=dt;lookStep(dt);const f=F();
  if(f.woodDone&&f.gas&&f.shDone&&!f.lit&&P.light&&!S.hid&&S.lvl===0){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let hit=false;dyn.shardM.forEach(s=>{const mx=s.position.x-P.x,mz=s.position.z-P.z,md=Math.hypot(mx,mz);if(md<10&&md>.8&&(mx*fx+mz*fz)/md>.93&&los(P.x,P.z,s.position.x,s.position.z))hit=true});
   S.ign=hit?(S.ign||0)+dt:Math.max(0,(S.ign||0)-dt);if(S.ign>1.8)ignite()}
  flick=P.light?(Math.random()<.012?.5:1):0;spot.intensity=flick*2.6;glow.intensity=P.light?.35:.55;
- updFuse(dt);updBoom(dt);updLights(dt);updWaiters(dt);updSound(dt);if(state!=='play')return;
+ updFuse(dt);updBoom(dt);updGen(dt);updLights(dt);updWaiters(dt);updSound(dt);if(state!=='play')return;
  /* وهج الأغراض لما تبص عليها بالظبط */
  {const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const it of ITEMS2){if(!it.glow)continue;const p=it.mesh.position,mx=p.x-P.x,mz=p.z-P.z,md=Math.hypot(mx,mz);const k=(it.on&&it.l===S.lvl&&md<3.5&&md>.2)?Math.max(0,((mx*fx+mz*fz)/md-.95)/.05):0;it.glow.material.opacity+=(k*.4-it.glow.material.opacity)*Math.min(1,6*dt)}}
  /* خطوة وتلميح */
@@ -527,13 +532,14 @@ function update(dt){S.t+=dt;time+=dt;lookStep(dt);const f=F();
  if(AC){const bi=danger>.05?1.1-danger*.75:99;beatT-=dt;if(beatT<=0&&danger>.05){sfx.beat();beatT=bi}creakT-=dt;if(creakT<=0){const a=Math.random()*6.28;sfx.creak(P.x+Math.cos(a)*9,P.z+Math.sin(a)*9);creakT=9+Math.random()*14}}}
 function ignite(){const f=F();f.lit=1;S.ign=0;dyn.fire.forEach(s=>s.visible=true);for(let i=0;i<10;i++)fire(FIRE.x+(rnd()-.5)*1.6,FIRE.z+(rnd()-.5)*1.6,0);sfx.scare();shake=Math.max(shake,.4);one('fire',.6,1);vibe([60,40,100]);
  const w=waiters[0];if(!w.dead){w.st='doom';w.bt=0;S.chase=null}save()}
+function updGen(dt){const g=dyn.gen2;if(!g)return;const on=F().power?1:0;g.v+=(on*16-g.v)*Math.min(1,dt*(on?.6:2));g.sp.rotation.z+=g.v*dt;const vb=on?Math.min(1,g.v/10)*.012:0;g.g.position.y=Math.sin(S.t*47)*vb;g.g.rotation.z=Math.sin(S.t*53)*vb*.4}
 function updSound(dt){if(!AC)return;const f=F();if(dyn.water){dyn.water.material.uniforms.uT.value=S.t;dyn.water.visible=!!f.valve;dyn.pool.visible=!!f.valve;const wd=Math.hypot(P.x-12.5,P.z-40.5)+(S.lvl?6:0);loopTo('rain',f.valve?Math.max(0,.8*(1-wd/45)):0,dt)}let fd=99;if(f.lit)fd=Math.hypot(FIRE.x-P.x,FIRE.z-P.z);loopTo('fire',fd<18?.55*(1-fd/18):0,dt);
  loopTo('danger',S.chase?.5:Math.min(.5,danger*.6),dt);loopTo('wade',P.moving&&S.lvl===0&&(S.flood||0)>.04?.6:0,dt,P.sprintOn?1.25:1);if(f.power)loopTo('gen_loop',.3,dt)}
 /* ---------- المشاهد ---------- */
 function startFinale(){state='cut';const c=S.cut={mode:'fin',t:0,fl:{}};input.f=input.s=0;stick.id=null;setStick(false);sprintOn(false);$('btnA').style.display='none';$('hud').style.display='none';S.chase=null;P.light=true;$('btnL').classList.add('on');clearSv();
  c.px=93.8;c.pz=94.5;c.arc=waiters.filter(w=>!w.dead).map((w,i)=>({w,x:c.px+3.2+Math.abs(i-4.5)*.45+(i%2)*.9,z:c.pz+(i-4.5)*1.15}));
  c.Y=mkYusuf();c.Y.position.set(94.5,1.0,102.3);root.add(c.Y);debAll.push(c.Y)}
-function cut(dt){const c=S.cut;if(!c)return;c.t+=dt;const t=c.t;S.t+=dt;if(!c.am)c.w=(c.w||0)*Math.max(0,1-3*dt);c.am=0;updLights(dt);
+function cut(dt){const c=S.cut;if(!c)return;c.t+=dt;if(c.mode==='fin')updGen(dt);const t=c.t;S.t+=dt;if(!c.am)c.w=(c.w||0)*Math.max(0,1-3*dt);c.am=0;updLights(dt);
  if(c.mode==='fall'){CHY=-Math.pow(t,2)*6;P.pitch=Math.max(-1.2,P.pitch-dt*.5);if(t>.5&&!c.f){c.f=1;fade.style.transition='opacity 1s';fade.style.opacity=1}if(t>1.8){fade.style.transition='opacity .7s';CHY=0;die('pit','وقعت في الضلمة اللي تحت… ومفيش قاع.')}return}
  if(c.mode==='climb'){if(c.t>.55&&!c.fl){c.fl=1;fade.style.opacity=1}if(c.t>.7&&!c.sw){c.sw=1;S.lvl=c.up?1:0;CHY=S.lvl?FY:0;P.x=7.9+(c.up?0:0);P.z=7.5;P.yaw=c.up?-Math.PI/2:-Math.PI/2;fade.style.opacity=0;say(S.lvl?'الدور العلوي… ضلمة وتراب':'رجعت الغسيل',2200);save()}
   if(c.t>1.3){S.cut=null;state='play'}return}
