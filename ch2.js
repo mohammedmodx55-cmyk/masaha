@@ -2,7 +2,7 @@
    خريطة جديدة: صالة البداية، ممر الدخول، الغسيل (+السطح)، مخزن الوقود، العنبر الطويل (١٢ غرفة)،
    نفق الصرف، السجلات، الغرفة المحروقة، الغلايات، قاعة المولّد. */
 const CH2=(()=>{
-const W=58,H=36,FY=3.6,rnd=rng(2005),SAFE=(()=>{try{return localStorage.getItem('c2safe')==='1'}catch(e){return false}})();
+const W=58,H=36,FY=3.6,rnd=rng(2005),QL=(()=>{try{return localStorage.getItem('c2q')||'2'}catch(e){return '2'}})(),SAFE=QL==='0',TMAX=QL==='2'?4096:2048;
 const cc=x=>(x+.5)*CS;
 /* ---------- الخريطة ---------- */
 const mkG=v=>Array.from({length:H},()=>Array(W).fill(v));
@@ -42,7 +42,7 @@ function imgTex(src,cb,max){if(!src)return;const im=new Image();im.onload=()=>{l
 /* خامات الحيطان: Ch1 pipeline كأساس (مضمون)، وطبقة 2K فوقها لو الوضع العالي */
 function wallM(k,col,ns,em){const m=new THREE.MeshPhongMaterial({map:WALLTEX[0],vertexColors:true,color:col,shininess:5,specular:0x0c0c0c,side:THREE.DoubleSide});emi(m,em||0x2c2f2c);
  if(SAFE||!window.TEX4||!TEX4[k]){skin(m,'plaster',col,ns);return m}
- imgTex(TEX4[k],t=>{t.anisotropy=8;m.map=t;m.needsUpdate=true},2048);imgTex(TEX4[k+'N'],t=>{t.anisotropy=8;m.normalMap=t;m.normalScale.set(ns||1,ns||1);m.needsUpdate=true},2048);return m}
+ imgTex(TEX4[k],t=>{t.anisotropy=8;m.map=t;m.needsUpdate=true},TMAX);imgTex(TEX4[k+'N'],t=>{t.anisotropy=8;m.normalMap=t;m.normalScale.set(ns||1,ns||1);m.needsUpdate=true},TMAX);return m}
 const aoAt=(l,x,y)=>{let n=0;for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]])if(!isOpen(cell(l,x+a,y+b)))n++;return 1-.07*n};
 const metalM=()=>{const m=new THREE.MeshPhongMaterial({color:0x6a5a4a,shininess:18,specular:0x222222});skin(m,'metal2',0x8a7868,1);return m};
 function addMesh(g,mat,x,y,z,cast){const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=!!cast;root.add(m);return m}
@@ -140,7 +140,10 @@ function buildDeco(){const mt=metalM();
   const d1=new THREE.Mesh(new THREE.BoxGeometry(.12,2.7,1.5),mt);d1.position.set(12,1.3,38.2);d1.rotation.set(.1,0,.14);root.add(d1);const d2=d1.clone();d2.position.set(12.1,1.1,43);d2.rotation.set(-.2,0,-.2);root.add(d2);
   for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,3,5),new THREE.MeshBasicMaterial({color:0x050505}));c.position.set(12.4+i*.1,1.5,38+i*1.2);root.add(c)}
   const tx=document.createElement('canvas');tx.width=256;tx.height=64;const c=tx.getContext('2d');c.fillStyle='#1b1410';c.fillRect(0,0,256,64);c.fillStyle='#b84a3a';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('السلم والمصعد — مقفول',128,42);const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.35),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tx)}));sg.position.set(15.1,1.9,36.6);sg.rotation.y=Math.PI/2;root.add(sg);
-  rubbleAt(13.2,40.5,2.8)}
+  rubbleAt(13.2,40.5,2.8);
+  const wv='varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',wf='uniform float uT;varying vec3 vW;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float s=n(vec2(vW.z*4.+vW.x*5.,vW.y*.9+uT*7.))*.6+n(vec2(vW.z*11.,vW.y*2.2+uT*13.))*.4;float a=(.3+.6*s);vec3 c=mix(vec3(.05,.12,.14),vec3(.62,.76,.8),s*s);gl_FragColor=vec4(c,a);}';
+  const wm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0}},vertexShader:wv,fragmentShader:wf}),ws=new THREE.Mesh(new THREE.PlaneGeometry(6.4,3),wm);ws.position.set(12.5,1.5,40.5);ws.rotation.y=Math.PI/2;ws.visible=false;root.add(ws);dyn.water=ws;
+  const wf2=new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.2),new THREE.MeshBasicMaterial({color:0x061014,transparent:true,opacity:.85}));wf2.rotation.x=-Math.PI/2;wf2.position.set(13.4,.03,40.5);wf2.visible=false;root.add(wf2);dyn.pool=wf2}
  /* --- مخزن الوقود --- */
  prop('crates',0,42.6,43.6,.2,.8);prop('cabinet',0,43.6,37.3,Math.PI,.55);prop('can',0,37.2,43.5,.3,.3);prop('tyre',0,37.5,37,0,.4);
  /* --- ممر الدخول + الغسيل --- */
@@ -253,7 +256,7 @@ function buildItems(){ITEMS2.forEach(d=>{const g=new THREE.Group();let m;const b
  g.add(m);const gs=glowSprite(d.k==='note'?0xfff0c8:0xffd9a0,1.3);gs.material.opacity=0;g.add(gs);d.glow=gs;
  g.position.set(d.x,(d.l?FY:0)+d.y+.1,d.z);if(d.k!=='note')g.rotation.y=rnd()*6;root.add(g);d.mesh=g;d.on=true;g.visible=d.vis?!!d.vis():true})}
 function F2spots(){
- spots.push({id:'valve',x:19.6,z:3.5,r:2.3,l:0,label:()=>F().valve?null:'لف المحبس 🔄',fn:()=>{const f=F();f.valve=1;S.awake=1;if(dyn.ladder)dyn.ladder.visible=true;f.ladder=1;one('valve_open',.9)||sfx.creak(19,3);shake=Math.max(shake,.3);vibe([40,30,60]);say('الماسورة زنّت… وسمعت حديد بيتحرك فوق، وحاجة اتحركت في الضلمة 😨',4200);wakeWaiters();save()}});
+ spots.push({id:'valve',x:19.6,z:3.5,r:2.3,l:0,label:()=>F().valve?null:'لف المحبس 🔄',fn:()=>{const f=F();f.valve=1;S.awake=1;if(dyn.ladder)dyn.ladder.visible=true;f.ladder=1;dyn.water.visible=true;dyn.pool.visible=true;one('valve_open',.9)||sfx.creak(19,3);shake=Math.max(shake,.3);vibe([40,30,60]);say('الماسورة زنّت… وسمعت حديد بيتحرك فوق، وحاجة اتحركت في الضلمة 😨',4200);wakeWaiters();save()}});
  spots.push({id:'up',x:7.9,z:7.5,r:2.3,l:0,label:()=>F().ladder?'اطلع السلم 🪜':null,fn:()=>startClimb(1)});
  spots.push({id:'down',x:7.9,z:7.5,r:2.3,l:1,label:()=>'انزل السلم 🪜',fn:()=>startClimb(0)});
  spots.push({id:'storeDoor',x:31.6,z:40.5,r:2.2,l:0,label:()=>F().storeOpen?null:'افتح الباب 🔒',fn:()=>{const f=F();if(!f.crowbar){say('الباب صدّي ومقفول بسلسلة تقيلة… محتاج حاجة تكسرها',3200);sfx.click();return}f.storeOpen=1;bars.store.visible=false;sfx.shatter(34.5,40.5);vibe([60,30,100]);shake=Math.max(shake,.4);L[0][13][11]='.';say('كسرت السلسلة والباب اتفتح',2600);if(dyn.fl2)0;save()}});
@@ -469,7 +472,7 @@ function applyState(){const f=F();
  waiters.forEach(w=>{w.x=w.hx;w.z=w.hz;w.alert=0;w.last=null;w.path=null;w.dead=0;w.st='idle';w.yo=0;w.bt=0;w.born=0;w.g.visible=true;w.g.rotation.set(0,w.ang,0);w.g.userData.mesh.material.forEach(m=>m.color.setHex(HV[0][1]));w.g.position.set(w.x,0,w.z)});
  waiters.forEach((w,i)=>w.g.userData.mesh.material.forEach(m=>m.color.setHex(HV[i%HV.length][1])));
  if(f.hunter){const w=waiters[0];w.dead=1;w.x=FIRE.x-.8;w.z=FIRE.z+.6;w.yo=.18;w.g.rotation.set(-Math.PI/2*.96,w.ang,0);w.g.position.set(w.x,.18,w.z);w.g.userData.mesh.material.forEach(m=>m.color.setHex(0x1a1614));const it=ITEMS2.find(i=>i.id==='gkey');it.x=w.x+.9;it.z=w.z+.5;it.mesh.position.set(it.x,.2,it.z);it.mesh.visible=!f.gkey}
- dyn.genLampM.color.setHex(0x330000);S.wk=0;S.chase=null}
+ dyn.genLampM.color.setHex(0x330000);dyn.water.visible=!!f.valve;S.wk=0;S.chase=null}
 function reset(sv){S.F=F0();Object.assign(S,{lvl:0,t:0,cut:null,chase:null,wake:0,stepT:0,step:'',hid:null,wardT:0,lateOn:0,lateK:0,powK:0,shel:0,boomT:0,fuseT:0,wk:0});LKy=LKp=LKw=LKq=0;ba=0;CHR=CHB=CHP=0;
  P.x=cc(5);P.z=cc(13);P.yaw=-Math.PI/2;P.pitch=0;P.light=true;P.bat=100;P.crouch=false;P.sprint=false;P.eye=1.6;CHY=0;danger=0;$('btnL').classList.add('on');
  if(sv){S.F=Object.assign(F0(),sv.F);S.lvl=sv.lvl;P.x=sv.x;P.z=sv.z;P.yaw=sv.yaw;CHY=S.lvl?FY:0}
@@ -480,8 +483,8 @@ function enter(){build();snds();if(active)return;active=true;CH=2;hid=[];scene.c
  fogCol0=scene.fog.color.getHex();scene.fog.color.setHex(0x080a0a);scene.fog.density=.06;shB=[spot.shadow.bias,spot.shadow.normalBias];spot.shadow.bias=-.0005;spot.shadow.normalBias=.04;MON.x=MON.z=-400;$('btnHint').style.display='none';$('btnH').style.display='none';$('btnT').style.display='none';$('bars').style.display='none';document.getElementById('map').style.display='none';$('btnM').style.display='none'}
 function leave(){if(!active)return;active=false;stopLoops();try{$('obj').style.display=''}catch(e){}CH=1;CHY=0;CHR=CHB=CHP=0;root.visible=false;hid.forEach(([c,v])=>c.visible=v);hid=[];scene.fog.density=fogOld;scene.fog.color.setHex(fogCol0);ambient.intensity=ambOld;if(shB){spot.shadow.bias=shB[0];spot.shadow.normalBias=shB[1]}xl.forEach(l=>l.intensity=0);lampLights.forEach(l=>{l.intensity=0;l.color.setHex(0xffe9c2)});$('btnHint').style.display='';$('btnM').style.display='';$('bars').style.display='';$('btnA').style.display='none';if(fade)fade.style.opacity=0;const b=document.getElementById('blk');if(b)b.style.opacity=0;
  P.eye=1.6;P.crouch=false;S.hid=null;danger=0;monsterMesh.visible=true}
-const INTRO2=`<div class="box"><h2>الفصل الثاني: القبو</h2><div class="paper">المصعد وقع… ومعاه الطريق اللي دخلت منه.<br>أخويا كان هنا. وتحت في الضلمة حد بيخبط… وبيستنى.<br><b>«هما مش بيشوفوا ولا بيسمعوا. بيروحوا للنور.»</b></div><p class="tip">الضلمة هنا آمنة… الكشاف هو اللي بيندهلهم 🔦</p><button id="go" onclick="CH2.go()">انزل</button><button onclick="CH2.toggleSafe()" style="margin-top:6px;font-size:.8em">🧱 جودة الحيطان: ${SAFE?'آمنة (بسيطة)':'عالية'} — اضغط للتبديل</button></div>`;
-function toggleSafe(){try{localStorage.setItem('c2safe',SAFE?'0':'1')}catch(e){}location.reload()}
+const INTRO2=`<div class="box"><h2>الفصل الثاني: القبو</h2><div class="paper">المصعد وقع… ومعاه الطريق اللي دخلت منه.<br>أخويا كان هنا. وتحت في الضلمة حد بيخبط… وبيستنى.<br><b>«هما مش بيشوفوا ولا بيسمعوا. بيروحوا للنور.»</b></div><p class="tip">الضلمة هنا آمنة… الكشاف هو اللي بيندهلهم 🔦</p><button id="go" onclick="CH2.go()">انزل</button><button onclick="CH2.toggleSafe()" style="margin-top:6px;font-size:.8em">🧱 جودة الحيطان: ${QL==='0'?'آمنة':QL==='1'?'عالية 2K':'فائقة 4K'} — اضغط للتبديل</button></div>`;
+function toggleSafe(){try{localStorage.setItem('c2q',QL==='2'?'1':QL==='1'?'0':'2')}catch(e){}location.reload()}
 function begin(){clearSv();try{clearSave()}catch(e){}audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();enter();reset(null);pushH();state='menu';screen(INTRO2)}
 function resume(){const sv=readSv();if(!sv)return begin();audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();enter();reset(sv);pushH();go(true)}
 function go(res){$('screen').style.display='none';$('screen').style.background='';$('hud').style.display='block';state='play';S.cut=null;$('zone').textContent='القبو';$('btnA').style.display='none';$('obj').style.display='none';LKy=LKp=LKw=LKq=0;LK2.y=LK2.p=0;
@@ -517,7 +520,7 @@ function update(dt){S.t+=dt;time+=dt;lookStep(dt);const f=F();
  if(AC){const bi=danger>.05?1.1-danger*.75:99;beatT-=dt;if(beatT<=0&&danger>.05){sfx.beat();beatT=bi}creakT-=dt;if(creakT<=0){const a=Math.random()*6.28;sfx.creak(P.x+Math.cos(a)*9,P.z+Math.sin(a)*9);creakT=9+Math.random()*14}}}
 function ignite(){const f=F();f.lit=1;S.ign=0;dyn.fire.forEach(s=>s.visible=true);for(let i=0;i<10;i++)fire(FIRE.x+(rnd()-.5)*1.6,FIRE.z+(rnd()-.5)*1.6,0);sfx.scare();shake=Math.max(shake,.4);one('fire',.6,1);vibe([60,40,100]);
  const w=waiters[0];if(!w.dead){w.st='doom';w.bt=0;S.chase=null}save()}
-function updSound(dt){if(!AC)return;const f=F();let fd=99;if(f.lit)fd=Math.hypot(FIRE.x-P.x,FIRE.z-P.z);loopTo('fire',fd<18?.55*(1-fd/18):0,dt);
+function updSound(dt){if(!AC)return;const f=F();if(dyn.water){dyn.water.material.uniforms.uT.value=S.t;dyn.water.visible=!!f.valve;dyn.pool.visible=!!f.valve;const wd=Math.hypot(P.x-12.5,P.z-40.5)+(S.lvl?6:0);loopTo('rain',f.valve?Math.max(0,.8*(1-wd/45)):0,dt)}let fd=99;if(f.lit)fd=Math.hypot(FIRE.x-P.x,FIRE.z-P.z);loopTo('fire',fd<18?.55*(1-fd/18):0,dt);
  loopTo('danger',S.chase?.5:Math.min(.5,danger*.6),dt);if(f.power)loopTo('gen_loop',.3,dt)}
 /* ---------- المشاهد ---------- */
 function startFinale(){state='cut';const c=S.cut={mode:'fin',t:0,fl:{}};input.f=input.s=0;stick.id=null;setStick(false);sprintOn(false);$('btnA').style.display='none';$('hud').style.display='none';S.chase=null;P.light=true;$('btnL').classList.add('on');clearSv();
