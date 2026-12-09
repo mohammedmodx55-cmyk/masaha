@@ -27,7 +27,7 @@ carve(1,2,9,10,13,8);                                             // السطح 
 const SOLID='#BSDXHN';
 const isOpen=c=>c!=='#';
 const cell=(l,x,y)=>(x<0||y<0||x>=W||y>=H)?'#':L[l][y][x];
-const chOf=c=>c==='T'?1.35:HH;
+const chOf=c=>(c==='T'||c==='S')?1.35:HH;
 const ZMAT=['wp','cb','wb','dp','wp','dc','wp','wb','wp'];
 const ZCOL=[0xd9dcd6,0xb8aea4,0xcdc7c0,0xcfd2cc,0xe8e8e2,0xb4b8b2,0xcdd0c9,0xc9c5bd,0xdcdcd6];
 /* ---------- الحالة ---------- */
@@ -100,8 +100,14 @@ function curtain(x,z,ry,w,seed){(dyn.curts=dyn.curts||[]);const g=new THREE.Grou
  const rail=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.04),metalM());rail.position.y=2.88;g.add(rail);g.position.set(x,0,z);g.rotation.y=ry;root.add(g);dyn.curts.push(g);return g}
 function mirror(x,z,ry,id){const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.7,.07),metalM()),gl=new THREE.Mesh(new THREE.PlaneGeometry(.95,1.55),new THREE.MeshPhongMaterial({color:0xaab4b8,specular:0xffffff,shininess:120,emissive:0x2c3a3e}));gl.position.z=.045;g.add(fr);g.add(gl);g.position.set(x,1.7,z);g.rotation.y=ry;root.add(g);const gs=glowSprite(0xbfe4ee,1.5);gs.material.opacity=.32;gs.position.set(x+Math.sin(ry)*.15,1.7,z+Math.cos(ry)*.15);root.add(gs);dyn['mir'+id]={g,gl,x,z,ry,gs};return g}
 function plank(x,z,i){const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,.08,.2),new THREE.MeshPhongMaterial({color:0x4a3524,shininess:2}));m.position.set(x,.1,z);m.rotation.y=rnd()*3;m.castShadow=true;root.add(m);return m}
+/* نفق الصرف: مربع صغير (١٫٣ م) ماشي جنب الحيطان لحد السجلات */
+function tunnelBlocks(){const HT=1.35,A=.85,bl=[[33,33.85,111,111.85],[35.15,129.85,111,111.85],[131.15,132,111,111.85],[33,132,113.15,114],[129,129.85,96,111],[131.15,132,96,111],[33,33.85,108,111],[35.15,36,108,111]];
+ const q=(x0,z0,x1,z1,y0,y1,nx,nz)=>{const len=Math.hypot(x1-x0,z1-z0);quad('c2fT',[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0],[nx,0,nz],0,0,len/1.5,(y1-y0)/1.5)};
+ bl.forEach(([x0,x1,z0,z1])=>{col(x0,z0,x1,z1,0);q(x0,z0,x1,z0,0,HT,0,-1);q(x1,z0,x1,z1,0,HT,1,0);q(x1,z1,x0,z1,0,HT,0,1);q(x0,z1,x0,z0,0,HT,-1,0)});
+ /* حيطة الغرفة حوالين الباب الصغير */
+ q(33,108,33.85,108,0,HH,0,-1);q(35.15,108,36,108,0,HH,0,-1);q(33.85,108,35.15,108,1.45,HH,0,-1)}
 function build(){if(built)return;built=true;root=new THREE.Group();root.visible=false;scene.add(root);
- buildLevel(0);buildLevel(1);xl.forEach(l=>root.add(l));
+ buildLevel(0);buildLevel(1);tunnelBlocks();xl.forEach(l=>root.add(l));
  for(let l=0;l<2;l++){const tm=envMat(FLOORTEX,'tile',0x93a39a,1.3);emi(tm,0x252825);addGeo2('c2t'+l,tm,true);addGeo2('c2tr'+l,envMat(WALLTEX[0],'plaster',0x77756f,1.4));
   for(let zt=0;zt<9;zt++)addGeo2('c2w'+l+'z'+zt,wallM(ZMAT[zt],ZCOL[zt],1.1),true)}
  {const mm=envMat(FLOORTEX,'tile',0x8e8d86,1.4);emi(mm,0x181a18);addGeo2('c2f0',mm);matF.push(mm);addGeo2('c2f1',wallM('wf',0xd8d0c4,1))}
@@ -153,7 +159,13 @@ function buildDeco(){const mt=metalM();
  /* باب السجلات: ضلفة حديد بتتقفل (بتتفتح ناحية المحروق) */
  {const g=new THREE.Group(),pm=metalM(),pl=new THREE.Mesh(new THREE.BoxGeometry(2.95,2.9,.14),pm);pl.position.set(1.4,1.45,0);pl.castShadow=true;g.add(pl);g.position.set(cc(43)-1.5,0,cc(28));g.rotation.y=Math.PI/2*.97;root.add(g);bars.K=g;dyn.kT=0}
  /* رمل الصرف: كومة في آخر أول غرفة جنوبية */
- {const sm0=new THREE.MeshPhongMaterial({color:0xa58a5e,shininess:2});skin(sm0,'rough',0xb59a6a,1.2);const g=new THREE.SphereGeometry(2.6,26,16),p=g.attributes.position;for(let i=0;i<p.count;i++){const n=Math.sin(p.getX(i)*3)*Math.cos(p.getZ(i)*2.7)*.12;p.setY(i,p.getY(i)*(1+n))}g.computeVertexNormals();const m=new THREE.Mesh(g,sm0);m.scale.set(1.3,1.1,.72);m.position.set(cc(11),-.1,109.7);m.castShadow=m.receiveShadow=true;root.add(m);bars.sand=m;dyn.sandCol=col(cc(11)-2.6,106.9,cc(11)+2.6,108.2,0)}
+ {const sm0=new THREE.MeshPhongMaterial({color:0xa58a5e,shininess:2});skin(sm0,'rough',0xb59a6a,1.2);const g=new THREE.SphereGeometry(2.6,26,16),p=g.attributes.position;for(let i=0;i<p.count;i++){const n=Math.sin(p.getX(i)*3)*Math.cos(p.getZ(i)*2.7)*.12;p.setY(i,p.getY(i)*(1+n))}g.computeVertexNormals();const m=new THREE.Mesh(g,sm0);m.scale.set(.62,.88,.62);m.position.set(cc(11),-.1,107.2);m.castShadow=m.receiveShadow=true;root.add(m);bars.sand=m;dyn.sandCol=col(33.1,105.8,35.9,108,0)
+  /* باب الصرف: مربع صغير بعجلة ومسامير، الرمل مغطّيه كله */
+  {const dg=new THREE.Group(),dm=metalM();dm.color.setHex(0x4a4036);const pl=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,.07),dm);pl.position.set(.65,.72,0);pl.castShadow=true;dg.add(pl);
+   const fr=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,.05),mt);fr.position.set(.65,.72,.03);dg.add(fr);
+   const wh=new THREE.Mesh(new THREE.TorusGeometry(.2,.03,6,16),mt);wh.position.set(.65,.72,-.1);dg.add(wh);const sp=new THREE.Mesh(new THREE.BoxGeometry(.4,.03,.03),mt);sp.position.set(.65,.72,-.1);dg.add(sp);const sp2=sp.clone();sp2.rotation.z=Math.PI/2;dg.add(sp2);
+   for(let i=0;i<8;i++){const rv=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),mt);rv.position.set(.12+(i%4)*.35,i<4?.2:1.24,-.05);dg.add(rv)}
+   dg.position.set(33.85,0,107.93);root.add(dg);dyn.drain=dg}}
  /* --- صالة البداية: أسرّة + ستاير ممزقة + دم --- */
  [[20,61.9,0],[26,61.9,0],[31.6,61.9,0],[20,73.1,Math.PI],[26,73.1,Math.PI],[31.6,73.1,Math.PI]].forEach(([x,z,ry],i)=>{prop('bed',0,x,z,ry+(i%2?.04:-.03),.95,1);blood(x+(i%3-1)*.5,z+(z<67?1.6:-1.6),1.8+(i%2),20+i)});
  [[23,61.3,Math.PI/2,2.8],[28.8,61.3,Math.PI/2,2.8],[23,73.7,Math.PI/2,2.8],[28.8,73.7,Math.PI/2,2.8]].forEach(([x,z,ry,w],i)=>{const c=curtain(x,z,ry,w,31+i);(dyn.cutC=dyn.cutC||[])[i]=c;spots.push({id:'cut'+i,x:x,z:z+(z<67?1.2:-1.2),r:2.2,l:0,label:()=>(F().cuts&&F().cuts[i])||F().cloth||F().clothLit?null:'قصّ قطعة قماش ✂',fn:()=>{const f=F();f.cuts=f.cuts||{};f.cuts[i]=1;f.cloth=1;c.children.forEach((k,j)=>{if(j%3===0)k.visible=false});sfx.paper&&sfx.paper();say('قصّيت قطعة قماش من الستارة 🧵',2600);save()}})});
@@ -182,14 +194,14 @@ function buildDeco(){const mt=metalM();
  for(let k=0;k<6;k++){const cx=cc(11+4*k);
   [[26,0],[33,1]].forEach(([y0,s])=>{const cz=cc(y0+1),op=(s===0&&k===5),idx=s?5+k:k;
    if(op){prop('desk',0,cx,cz,0,1,1.4);prop('cabinet',0,cx-3.2,cz-2.7,0,.5);blood(cx,cz,3.2,90);return}
-   const bedZ=s?cz+2.6:cz-2.6;{const bb=prop('bed',0,cx-2.5,bedZ,s?Math.PI:0,.95);if(s===1&&(k===2||k===4))(dyn.eb=dyn.eb||[]).push(bb)}prop('bed',0,cx+.7,bedZ,s?Math.PI:0,.95);blood(cx-2.5,bedZ+(s?-1.4:1.4),2.2,100+idx);
+   const bedZ=s?cz+2.6:cz-2.6,tr=(s===1&&k===0);{const bb=prop('bed',0,tr?cx-3.3:cx-2.5,bedZ,s?Math.PI:0,.95);if(s===1&&(k===2||k===4))(dyn.eb=dyn.eb||[]).push(bb)}if(!tr)prop('bed',0,cx+.7,bedZ,s?Math.PI:0,.95);blood(cx-2.5,bedZ+(s?-1.4:1.4),2.2,100+idx);
    const dz=s?cz+3.9:cz-3.9,ry=s?Math.PI:0,D=dresser(cx+3.1,dz,ry,idx,s);
    spots.push({id:'dr'+idx,x:cx+3.1,z:dz+(s?-1.25:1.25),r:1.9,l:0,label:()=>D.open?'اقفل الدرج':'افتح الدرج',fn:()=>toggleDrawer(idx)});
    /* اللي جوه الدرج بيبان وانت فاتحه */
    const it=idx===4?{k:'key1',name:'مفتاح صغير 🔑'}:idx===8?{k:'shovel',name:'جاروف 🪏'}:[1,3,6,9].includes(idx)?{k:'bat',name:'بطارية 🔋'}:null;
    if(it){const p=drawerAt(idx,.62,.74);ITEMS2.push({id:'dr_'+idx,k:it.k,l:0,x:p.x,z:p.z,y:p.y,name:it.name,drawer:idx,vis:()=>dyn.dr[idx].t>.75})}
-   spots.push({id:'bed'+idx,x:cx-2.5,z:bedZ+(s?-1.3:1.3),r:1.7,l:0,label:()=>S.hid?null:'اختبئ تحت السرير',fn:()=>hideBed(cx-2.5,bedZ,s)});
-   curtain(cx-.9,bedZ+(s?-1.6:1.6),0,2.6,70+idx);
+   if(!tr)spots.push({id:'bed'+idx,x:cx-2.5,z:bedZ+(s?-1.3:1.3),r:1.7,l:0,label:()=>S.hid?null:'اختبئ تحت السرير',fn:()=>hideBed(cx-2.5,bedZ,s)});
+   if(!tr)curtain(cx-.9,bedZ+(s?-1.6:1.6),0,2.6,70+idx);
    if(idx%3===0)prop('wheelchair',0,cx+2.8,cz+(s?-.5:.5),idx,.5);
   })}
  /* --- الغرفة المحروقة --- */
@@ -297,7 +309,7 @@ function F2spots(){
  spots.push({id:'down',x:HATCH.x,z:HATCH.z+1.5,r:2.3,l:1,label:()=>'انزل السلم 🪜',fn:()=>startClimb(0)});
  spots.push({id:'storeDoor',x:31.6,z:67.5,r:2.2,l:0,label:()=>F().storeOpen?null:'افتح الباب',fn:()=>{const f=F();if(!f.crowbar){say('السلسلة صدّيانة وتقيلة… مش هتتحرك بإيدي',3200);sfx.click();return}f.storeOpen=1;bars.store.visible=false;sfx.shatter(34.5,67.5);vibe([60,30,100]);shake=Math.max(shake,.4);L[0][22][11]='.';say('كسرت السلسلة والباب اتفتح',2600);if(dyn.fl2)0;save()}});
  spots.push({id:'cab',x:43.6,z:66.2,r:2.2,l:0,label:()=>F().storeOpen&&!F().cabOpen?'افتح الدولاب 🗄️':null,fn:()=>{const f=F();if(!f.forged){say('القفل الصدّي ثابت… محتاج مفتاحه',3000);sfx.click();return}f.cabOpen=1;f.bomb=1;sfx.unlock&&sfx.unlock();one('knock',.5,.7);say('لقيت أسطوانة تقيلة غريبة… مش عارف إيه دي 📦',3600);save()}});
- spots.push({id:'sand',x:34.5,z:105.3,r:3.2,l:0,label:()=>F().sand?null:(F().shovel?'شيل الرمل بالجاروف 🪏':'الرمل ماليه الممر'),fn:()=>{const f=F();if(!f.shovel){say('رمل كتير مسدّ الممر… محتاج حاجة تشيله',3000);return}f.sand=1;bars.sand.visible=false;L[0][36][11]='.';{const i=colls.indexOf(dyn.sandCol);if(i>=0)colls.splice(i,1)}sfx.step&&sfx.step(.3);one('knock',.4,1.4);shake=Math.max(shake,.2);say('شيلت الرمل… النفق ظاهر ورا 🕳️',3000);save()}});
+ spots.push({id:'sand',x:34.5,z:104,r:3.2,l:0,label:()=>F().sand?null:(F().shovel?'شيل الرمل بالجاروف 🪏':'الرمل ماليه الممر'),fn:()=>{const f=F();if(!f.shovel){say('رمل كتير مسدّ الممر… محتاج حاجة تشيله',3000);return}f.sand=1;bars.sand.visible=false;L[0][36][11]='T';if(dyn.drain)dyn.drain.rotation.y=1.45;{const i=colls.indexOf(dyn.sandCol);if(i>=0)colls.splice(i,1)}sfx.step&&sfx.step(.3);one('knock',.4,1.4);shake=Math.max(shake,.2);say('شيلت الرمل… النفق ظاهر ورا 🕳️',3000);save()}});
  spots.push({id:'fire',x:FIRE.x,z:FIRE.z,r:3,l:0,opt:fireOpt,label:()=>{const o=fireOpt();return o?o[0]:null},fn:()=>{const o=fireOpt();if(o)o[1]()}});
  spots.push({id:'boil',x:118.4,z:cc(16),r:2.3,l:0,label:()=>F().boil?null:'افتح الباب 🚪',fn:()=>{const f=F();
   if(!f.punched){if(!f.hot){say('الصدا متحجّر على الباب',3200);sfx.click();return}f.punched=1;sfx.shatter(115.5,49.5);dyn.rust.forEach(r=>r.visible=false);vibe([60,30,60]);say('خرمت الصدا بالجاروف السخن',2600);save();return}
@@ -341,7 +353,7 @@ function setAnim(g,name,dt,rate){const u=g.userData;if(name==='idle')name=u.idle
  const put=(an,ph,w)=>{const A=u.an[an],f=((ph%A.n)+A.n)%A.n,i=Math.floor(f),fr=f-i,j=(i+1)%A.n;inf[A.s+i]+=w*(1-fr);inf[A.s+j]+=w*fr;u.used.push(A.s+i,A.s+j)};
  if(u.prev&&u.bl<1){u.bl=Math.min(1,u.bl+dt*4);u.prev.ph+=dt*u.an[u.prev.name].fps;put(u.prev.name,u.prev.ph,1-u.bl);put(name,u.ph,u.bl);if(u.bl>=1)u.prev=null}else put(name,u.ph,1)}
 /* ---------- المنتظرين ---------- */
-const bedP=(s,k)=>[cc(11+4*k)+.7,s?cc(34)+2.6:cc(27)-2.6];
+const bedP=(s,k)=>[cc(11+4*k)+(s&&k===0?-3.3:.7),s?cc(34)+2.6:cc(27)-2.6];
 const WP=[[cc(45),cc(26)],bedP(0,1),bedP(1,3),[cc(7),cc(11)],bedP(0,0),bedP(0,2),bedP(0,3),bedP(0,4),bedP(1,5),bedP(1,0),bedP(1,1)];
 const LIE=[0,1,1,0,1,1,1,1,1,1,1];
 const KIND=['h','r','r','p','s','s','s','s','s','s','s'];
@@ -504,7 +516,7 @@ function clearSv(){try{localStorage.removeItem(SK)}catch(e){}}
 /* يرجّع كل المرئيات حسب الأعلام */
 function applyState(){const f=F();
  L[0][22][11]=f.storeOpen?'.':'B';bars.store.visible=!f.storeOpen;
- L[0][36][11]=f.sand?'.':'S';bars.sand.visible=!f.sand;{const i=colls.indexOf(dyn.sandCol);if(f.sand&&i>=0)colls.splice(i,1);if(!f.sand&&i<0)colls.push(dyn.sandCol)}
+ L[0][36][11]=f.sand?'T':'S';if(dyn.drain)dyn.drain.rotation.y=f.sand?1.45:0;bars.sand.visible=!f.sand;{const i=colls.indexOf(dyn.sandCol);if(f.sand&&i>=0)colls.splice(i,1);if(!f.sand&&i<0)colls.push(dyn.sandCol)}
  L[0][16][38]=f.boil?'.':'X';bars.X.visible=!f.boil;dyn.rust.forEach(r=>r.visible=!f.punched);
  L[0][22][38]=f.gate?'.':'D';bars.D.visible=!f.gate;S.kClosed=0;bars.K.rotation.y=Math.PI/2*.97;S.xClosed=0;
  if(f.valve&&!f.ladder)f.ladder=1;S.pour=0;if(dyn.ladder)dyn.ladder.visible=!!f.ladder;if(dyn.pour)dyn.pour.visible=dyn.pourSp.visible=false;
