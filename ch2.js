@@ -175,7 +175,7 @@ function buildDeco(){const mt=metalM();
   const d1=new THREE.Mesh(new THREE.BoxGeometry(.12,2.7,1.5),mt);d1.position.set(12,1.3,65.2);d1.rotation.set(.1,0,.14);root.add(d1);const d2=d1.clone();d2.position.set(12.1,1.1,70);d2.rotation.set(-.2,0,-.2);root.add(d2);
   for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,3,5),new THREE.MeshBasicMaterial({color:0x050505}));c.position.set(12.4+i*.1,1.5,65+i*1.2);root.add(c)}
   const wm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0}},vertexShader:WV,fragmentShader:WF}),ws=new THREE.Mesh(new THREE.PlaneGeometry(6.4,48),wm);ws.position.set(12.4,-21,67.5);ws.rotation.y=Math.PI/2;ws.visible=false;root.add(ws);dyn.water=ws;
-  dyn.pool={visible:false}}
+  dyn.pool={visible:false};dyn.puddles=[[44,92,1.1],[62,94.5,1.5],[80,91.5,1.2],[27,38,1.3],[20,72,1.4],[104,66,1.2]].map(([x,z,r])=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,20),new THREE.MeshPhongMaterial({color:0x0c1416,specular:0xaabbbb,shininess:120,transparent:true,opacity:.62,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.025,z);m.scale.set(1.3,1,.8);m.visible=false;root.add(m);return m})}
  /* --- مخزن الوقود --- */
  prop('crates',0,42.6,70.6,.2,.8);prop('cabinet',0,43.6,64.3,Math.PI,.55);prop('can',0,37.2,70.5,.3,.3);prop('tyre',0,37.5,64,0,.4);
  /* --- ممر الدخول + الغسيل --- */
@@ -316,7 +316,7 @@ function F2spots(){
   if(!f.key1){say('ناقص مفتاح',2400);sfx.click();return}f.boil=1;L[0][16][38]='.';bars.X.visible=false;sfx.unlock&&sfx.unlock();one('knock',.6,.8);say('الباب اتفتح',2200);save()}});
  spots.push({id:'bomb',x:118.6,z:cc(22),r:2.3,l:0,label:()=>{const f=F();if(f.bomb&&!f.bombPl)return'ضع الأسطوانة هنا 📦';if(f.bombPl&&!f.fuse&&f.clothLit)return'ضع القماشة المشتعلة 🔥';return null},fn:()=>{const f=F();
   if(f.bomb&&!f.bombPl){f.bombPl=1;f.bomb=0;dyn.bombM.visible=true;sfx.thud&&sfx.thud();if(!f.msg3){f.msg3=1;say('دي قنبلة… محتاج حاجة تولّعها — قماش',4600)}save();return}
-  if(f.bombPl&&f.clothLit&&!f.fuse){f.fuse=1;f.clothLit=0;S.fuseT=24;dyn.fuseSp.visible=true;sfx.ping();say('اجري بعيد!!! 🏃',4000);vibe([100,50,100])}}});
+  if(f.bombPl&&f.clothLit&&!f.fuse){f.fuse=1;f.clothLit=0;S.fuseT=32;S._ft=99;dyn.fuseSp.visible=true;sfx.ping();say('الفتيل ولّع! اجري واستخبى ورا باب حديد — السجلات أو الغلايات 🏃',5200);vibe([100,50,100])}}});
  spots.push({id:'gen',x:105.6,z:GEN.z,r:3.2,l:0,label:()=>{const f=F();if(!f.gate)return null;return f.fuelIn?'شغّل المولّد ⚡':'املا الوقود ⛽'},fn:()=>{const f=F();if(!f.fuelIn){if(!f.jerry){say('محتاج الجركن',2200);return}f.fuelIn=1;sfx.unlock&&sfx.unlock();one('knock',.6,.8);say('ملّيت المولّد وقود ⛽',2200);return}
   if(!f.gkey){say('ناقص مفتاح',2400);sfx.click();return}startFinale()}});
  spots.push({id:'bedOut',x:0,z:0,r:999,l:0,hidden:1,label:()=>S.hid?'اطلع من تحت السرير':null,fn:exitBed});
@@ -460,10 +460,10 @@ function act(){const t=target();if(!t)return;
 /* ---------- صعود/نزول السلم ---------- */
 function startClimb(up){state='cut';S.cut={mode:'climb',t:0,up};input.f=input.s=0;stick.id=null;setStick(false);$('btnA').style.display='none';sfx.creak(P.x,P.z)}
 /* ---------- القنبلة ---------- */
-function updFuse(dt){const f=F();if(!f.fuse||f.boom)return;S.fuseT-=dt;dyn.fuseSp.scale.setScalar(1+.3*Math.sin(S.t*25));dyn.fuseSp.material.opacity=.6+.4*Math.sin(S.t*31);
- if(S.fuseT<=4.5&&!S.shel){const cx=Math.floor(P.x/CS),cy=Math.floor(P.z/CS);
-  if(cx>=41&&cx<=45&&cy>=29&&cy<=31){S.shel='rec';S.kClosed=1;S.kT=0;sfx.thud&&sfx.thud();shake=1;vibe([120,60,200])}
-  else if(cx>=29&&cx<=37&&cy>=11&&cy<=16){S.shel='boil';L[0][16][38]='X';bars.X.visible=true;S.xClosed=1;sfx.thud&&sfx.thud();shake=1;vibe([120,60,200])}}
+function updFuse(dt){const f=F();if(!f.fuse||f.boom)return;S.fuseT-=dt;{const q=Math.ceil(S.fuseT);if(q!==S._ft){S._ft=q;sfx.click&&sfx.click();if(!S.shel&&(q===20||q===12||q===6))say('القنبلة هتنفجر بعد '+q+' ثانية! استخبى 💣',1800)}}dyn.fuseSp.scale.setScalar(1+.3*Math.sin(S.t*25));dyn.fuseSp.material.opacity=.6+.4*Math.sin(S.t*31);
+ if(S.fuseT>0&&!S.shel){const cx=Math.floor(P.x/CS),cy=Math.floor(P.z/CS);
+  if(cx>=41&&cx<=45&&cy>=29&&cy<=31){S.shel='rec';S.kClosed=1;S.kT=0;sfx.thud&&sfx.thud();shake=1;vibe([120,60,200]);say('الباب الحديد اتقفل… استنى هنا 💣',3200)}
+  else if(cx>=29&&cx<=37&&cy>=11&&cy<=16){S.shel='boil';L[0][16][38]='X';bars.X.visible=true;S.xClosed=1;sfx.thud&&sfx.thud();shake=1;vibe([120,60,200]);say('الباب الحديد اتقفل… استنى هنا 💣',3200)}}
  if(S.kClosed&&S.kT<1){S.kT=Math.min(1,S.kT+dt*2.2);bars.K.rotation.y=Math.PI/2*.97*(1-sm(S.kT))}
  if(S.shel&&S.fuseT>0)shake=Math.max(shake,.12+.1*Math.sin(S.t*40));
  if(S.fuseT<=0)explode()}
@@ -544,8 +544,11 @@ function leave(){if(!active)return;active=false;stopLoops();try{$('obj').style.d
  P.eye=1.6;P.crouch=false;S.hid=null;danger=0;monsterMesh.visible=true}
 const INTRO2=`<div class="box"><h2>الفصل الثاني: القبو</h2><div class="paper">المصعد وقع… ومعاه الطريق اللي دخلت منه.<br>أخويا كان هنا. وتحت في الضلمة حد بيخبط… وبيستنى.<br><b>«هما مش بيشوفوا ولا بيسمعوا. بيروحوا للنور.»</b></div><p class="tip">الضلمة هنا آمنة… الكشاف هو اللي بيندهلهم 🔦</p><button id="go" onclick="CH2.go()">انزل</button><button onclick="CH2.toggleSafe()" style="margin-top:6px;font-size:.8em">🧱 جودة الحيطان: ${QL==='0'?'آمنة':QL==='1'?'عالية 2K':'فائقة 4K'} — اضغط للتبديل</button></div>`;
 function toggleSafe(){try{localStorage.setItem('c2q',QL==='2'?'1':QL==='1'?'0':'2')}catch(e){}location.reload()}
-function begin(){clearSv();try{clearSave()}catch(e){}audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();enter();reset(null);pushH();state='menu';screen(INTRO2)}
-function resume(){const sv=readSv();if(!sv)return begin();audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();enter();reset(sv);pushH();go(true)}
+function entry(){if(!readSv())return fresh();state='menu';screen(`<div class="box"><h2>الفصل الثاني: القبو</h2><p class="tip">فيه تقدّم محفوظ</p><button id="go" onclick="CH2.cont()">⏩ كمّل من آخر نقطة حفظ</button><button onclick="CH2.fresh()">🔁 ابدأ الفصل من الأول</button><button onclick="menu()">🏠 القائمة</button></div>`)}
+function begin(){entry()}
+function fresh(){clearSv();try{clearSave()}catch(e){}audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();enter();reset(null);pushH();state='menu';screen(INTRO2)}
+function resume(){entry()}
+function cont(){const sv=readSv();if(!sv)return fresh();audioInit();applySound();try{AC&&AC.resume()}catch(e){}enterFS();enter();reset(sv);pushH();go(true)}
 function go(res){$('screen').style.display='none';$('screen').style.background='';$('hud').style.display='block';state='play';S.cut=null;$('zone').textContent='القبو';$('btnA').style.display='none';$('obj').style.display='none';LKy=LKp=LKw=LKq=0;LK2.y=LK2.p=0;
  if(!res){S.wake=6.4;S.wy=P.yaw;S.wk1=S.wk2=0;P.eye=.28;P.pitch=.8;fade.style.transition='none';fade.style.opacity=1;setTimeout(()=>{fade.style.transition='opacity 3.2s';fade.style.opacity=0;setTimeout(()=>{fade.style.transition='opacity .7s'},3400)},80);setTimeout(()=>{if(state==='play'&&CH===2&&S.wake>0)say('آآه… ضهري… لازم أقوم',2800)},700)}else say('رجعت لآخر نقطة حفظ 💾',2400)}
 /* ---------- إضافات: جو، أصوات، أفكار الألف ---------- */
@@ -630,7 +633,7 @@ function updExtra(dt){const f=F(),t=S.t,lit=P.light,gg=dyn.gen2;if(!X.t)return;c
  /* قماشة مولّعة بتخلص */
  if(f.clothLit){S.clothT-=dt;if(S.clothT<=0){f.clothLit=0;f.cloth=0;f.cuts={};(dyn.cutC||[]).forEach(c=>{c.children.forEach(k=>k.visible=true)});say('القماشة اتحرقت…',2600)}}
  /* مياه عميقة: أبطأ */
- {const inD=S.lvl===0&&f.valve&&P.x>54&&P.x<84&&P.z>90&&P.z<96;S.deep=inD;dyn.deep.visible=!!f.valve&&S.lvl===0}
+ {const inD=S.lvl===0&&f.valve&&P.x>54&&P.x<84&&P.z>90&&P.z<96;S.deep=false;dyn.deep.visible=false}
  /* تنفّس لما تستخبى والوحش قريب */
  {let near=false;if(S.hid)waiters.forEach(w=>{if(!w.dead&&!w.lie&&(S.wk||w.awk)&&Math.hypot(w.x-P.x,w.z-P.z)<7)near=true});X.brA=(X.brA||0)+((near?1:0)-(X.brA||0))*Math.min(1,3*dt);X.br.style.opacity=near?(.35+.3*Math.sin(t*5))*X.brA:X.brA*.3;if(near){T.br=(T.br||0)-dt;if(T.br<=0){T.br=1.5;nz(1,520,.8,.18)}}}
  /* أصوات المولّد: تحذير */
@@ -643,7 +646,7 @@ function update(dt){S.t+=dt;time+=dt;lookStep(dt);const f=F();
  if(S.wake>0)wakeUp(dt);else if(!S.hid){if(S.lvl===0&&cell(0,Math.floor(P.x/CS),Math.floor(P.z/CS))==='P'){S.cut={mode:'fall',t:0};state='cut';sfx.scare();input.f=input.s=0;stick.id=null;setStick(false);$('btnA').style.display='none';return}
   const ff=clamp(input.f+input.kf,-1,1),s=clamp(input.s+input.ks,-1,1),mag=Math.min(1,Math.hypot(ff,s));P.moving=mag>.08;
   const wantSprint=P.sprint&&P.moving&&!P.exhaust&&!P.crouch;if(wantSprint){P.st=Math.max(0,P.st-20*dt);if(P.st<=0)P.exhaust=true}else{P.st=Math.min(100,P.st+13*dt);if(P.exhaust&&P.st>25)P.exhaust=false}
-  const sp=(wantSprint?4.3:P.crouch?1.3:2.3)*mag*(S.flood>.04?.85:1)*(S.deep?.65:1),m1=Math.max(mag,.001);P.sprintOn=wantSprint;
+  const sp=(wantSprint?4.3:P.crouch?(cell(0,Math.floor(P.x/CS),Math.floor(P.z/CS))==='T'?2.2:1.3):2.3)*mag*(S.wetZ?.85:1),m1=Math.max(mag,.001);P.sprintOn=wantSprint;
   if(P.moving){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),dx=(fx*ff+rx*s)/m1*sp*dt,dz=(fz*ff+rz*s)/m1*sp*dt,ox=P.x,oz=P.z;
    const okT=(x,z)=>S.lvl||P.crouch||cell(0,Math.floor(x/CS),Math.floor(z/CS))!=='T';
    if(free(P.x+dx,P.z,.3,S.lvl)&&okT(P.x+dx,P.z))P.x+=dx;else if(!okT(P.x+dx,P.z)&&S.t-(S.lowT||-9)>3){S.lowT=S.t;say('السقف واطي… اتحنّي 🧎',2200)}
@@ -655,7 +658,7 @@ function update(dt){S.t+=dt;time+=dt;lookStep(dt);const f=F();
  /* العنبر: لمبات صغيرة تظهر بعد شوية */
  updDrawers(dt);
  if(S.pour>0){S.pour-=dt;const on=S.pour>0;dyn.pour.visible=dyn.pourSp.visible=on&&S.lvl===0;if(on){dyn.pour.material.uniforms.uT.value=S.t;dyn.pourSp.material.opacity=.5+.2*Math.sin(S.t*20);shake=Math.max(shake,.05);if(S.lvl===0&&!S.hid&&Math.hypot(P.x-HATCH.x,P.z-HATCH.z)<1.9)return die('الميّة','المية نزلت عليك بقوّة من فتحة السقف… كان لازم تبعد عنها لحد ما تخلص.')}else{f.ladder=1;if(dyn.ladder)dyn.ladder.visible=true;sfx.creak(HATCH.x,HATCH.z);say('المية وقفت… وسلّم نزل من الفتحة 🪜',3200);save()}}
- if(f.valve)S.flood=Math.min(.1,(S.flood||0)+dt*.004);dyn.flood.visible=!!f.valve&&S.lvl===0;dyn.flood.position.y=(S.flood||0);
+ if(f.valve){f.wt=(f.wt||0)+dt;const dry=f.wt>300,zn=zoneOf(P.x,P.z),inW=zn===0||zn===6||zn===7;S.flood=dry?Math.max(0,(S.flood||0)-dt*.01):Math.min(.1,(S.flood||0)+dt*.004);S.wetZ=inW&&S.flood>.04;dyn.flood.visible=S.lvl===0&&inW&&S.flood>.01;dyn.flood.position.y=S.flood;if(dyn.puddles)dyn.puddles.forEach(p=>p.visible=dry&&S.lvl===0)}else S.wetZ=false;
  if(zoneOf(P.x,P.z)===2&&S.lvl===0)S.wardT=(S.wardT||0)+dt;if(S.wardT>22)S.lateOn=1;
  /* مرحلة الكشاف على الزجاج => النار */
  if(f.woodDone&&f.gas&&f.shDone&&!f.lit&&P.light&&!S.hid&&S.lvl===0){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let hit=false;dyn.shardM.forEach(s=>{const mx=s.position.x-P.x,mz=s.position.z-P.z,md=Math.hypot(mx,mz);if(md<10&&md>.8&&(mx*fx+mz*fz)/md>.93&&los(P.x,P.z,s.position.x,s.position.z))hit=true});
@@ -673,7 +676,7 @@ function ignite(){const f=F();f.lit=1;S.ign=0;dyn.fire.forEach(s=>s.visible=true
  const w=waiters[0];if(!w.dead){w.st='doom';w.bt=0;S.chase=null}save()}
 function updGen(dt){const g=dyn.gen2;if(!g)return;const on=F().power?1:0;g.v+=(on*16-g.v)*Math.min(1,dt*(on?.6:2));g.sp.rotation.z+=g.v*dt;const vb=on?Math.min(1,g.v/10)*.012:0;g.g.position.y=Math.sin(S.t*47)*vb;g.g.rotation.z=Math.sin(S.t*53)*vb*.4}
 function updSound(dt){if(!AC)return;const f=F();if(dyn.water){dyn.water.material.uniforms.uT.value=S.t;dyn.water.visible=!!f.valve;dyn.pool.visible=!!f.valve;const wd=Math.hypot(P.x-12.5,P.z-67.5)+(S.lvl?6:0);loopTo('rain',f.valve?Math.max(0,.8*(1-wd/45),S.pour>0?.9*(1-Math.hypot(P.x-HATCH.x,P.z-HATCH.z)/34):0):0,dt)}let fd=99;if(f.lit)fd=Math.hypot(FIRE.x-P.x,FIRE.z-P.z);loopTo('fire',fd<18?.55*(1-fd/18):0,dt);
- loopTo('danger',S.chase?.5:Math.min(.5,danger*.6),dt);loopTo('wade',P.moving&&S.lvl===0&&(S.flood||0)>.04?.6:0,dt,P.sprintOn?1.25:1);if(f.power)loopTo('gen_loop',.3,dt)}
+ loopTo('danger',S.chase?.5:Math.min(.5,danger*.6),dt);loopTo('wade',P.moving&&S.lvl===0&&S.wetZ?.6:0,dt,P.sprintOn?1.25:1);if(f.power)loopTo('gen_loop',.3,dt)}
 /* ---------- المشاهد ---------- */
 function startFinale(){state='cut';const c=S.cut={mode:'fin',t:0,fl:{}};input.f=input.s=0;stick.id=null;setStick(false);sprintOn(false);$('btnA').style.display='none';$('hud').style.display='none';S.chase=null;P.light=true;$('btnL').classList.add('on');clearSv();
  c.px=104.6;c.pz=GEN.z;c.arc=waiters.filter(w=>!w.dead).map((w,i)=>({w,x:c.px-3.2-Math.abs(i-4.5)*.45-(i%2)*.9,z:c.pz+(i-4.5)*1.15}));
@@ -711,4 +714,4 @@ function cut(dt){const c=S.cut;if(!c)return;c.t+=dt;if(c.mode==='fin'){updGen(dt
  if(t>23&&!c.end){c.end=1;endScreen()}}
 function endScreen(){stopLoops();state='end';S.cut=null;monsterMesh.visible=false;$('hud').style.display='none';$('btnA').style.display='none';fade.style.opacity=0;
  screen(`<div class="box"><h1>🌑 نهاية الفصل الثاني</h1><p>مش عارف وقع فين… هحاول ألحقه قريب.</p><p class="tip">الفصل التالت: الدكتور منير.</p><div class="row"><button id="go" onclick="CH2.begin()">العب الفصل تاني</button><button onclick="menu()">🏠 القائمة</button></div></div>`)}
-return{begin,resume,go,update,cut,act,hint,leave,toggleSafe,hasSave:()=>!!readSv(),get active(){return active},S,L,Z,waiters,spots,ITEMS2,target,startFinale,free,get root(){return root},enter,reset,build,GEN,FIRE,lights,dyn,bars,ignite,explode,applyState,openDrawer,zoneOf,cc,WP,SOLID,cell,objective}})();
+return{begin,resume,fresh,cont,go,update,cut,act,hint,leave,toggleSafe,hasSave:()=>!!readSv(),get active(){return active},S,L,Z,waiters,spots,ITEMS2,target,startFinale,free,get root(){return root},enter,reset,build,GEN,FIRE,lights,dyn,bars,ignite,explode,applyState,openDrawer,zoneOf,cc,WP,SOLID,cell,objective}})();
