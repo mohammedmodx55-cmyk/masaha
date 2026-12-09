@@ -332,7 +332,7 @@ function fireOpt(){const f=F();
   if(f.cloth&&!f.clothLit)return['ولّع القماشة 🔥',()=>{f.clothLit=1;S.clothT=45;sfx.ping();say('القماشة ولّعت',2200);save()}];return null}
  if(f.planks>0&&!f.woodDone)return['ضع الخشب 🪵',()=>{f.placed+=f.planks;f.planks=0;sfx.thud&&sfx.thud();showWood();if(f.placed>=5){f.woodDone=1;if(!f.msg1){f.msg1=1;say('محتاج زجاج مكسور',4200)}}else say('الخشب في النص ('+f.placed+'/5)',2200);save()}];
  if(f.woodDone&&!f.gas&&f.jerry)return['صبّ شوية بنزين ⛽',()=>{f.gas=1;sfx.creak(FIRE.x,FIRE.z);say('رشّيت بنزين على الخشب',2400);blackBlot(FIRE.x,FIRE.z,3.2);save()}];
- if(f.woodDone&&f.gas&&f.shards>0&&(f.shPl||0)<4)return['ضع قطع الزجاج 🪞',()=>{f.shPl=(f.shPl||0)+f.shards;f.shards=0;showWood();sfx.ping();if(f.shPl>=4){f.shDone=1;say('الزجاج في الأركان',2200)}save()}];
+ if(f.woodDone&&f.shards>0&&(f.shPl||0)<4)return['ضع قطع الزجاج 🪞',()=>{f.shPl=(f.shPl||0)+f.shards;f.shards=0;showWood();sfx.ping();if(f.shPl>=4){f.shDone=1;say('الزجاج في الأركان',2200)}save()}];
  return null}
 function showWood(){const f=F();dyn.wood.children.forEach((p,i)=>p.visible=i<f.placed);dyn.shardM.forEach((s,i)=>s.visible=i<(f.shPl||0))}
 const HG={},HT={},HAO=0;
@@ -403,7 +403,7 @@ function hunter(w,dt,d,lit){const f=F();let sp=0,dg=0;
   w.g.position.set(w.x+Math.sin(w.bt*40)*.12,0,w.z+Math.cos(w.bt*37)*.12);w.g.rotation.set(Math.sin(w.bt*28)*.25,w.ang+w.bt*5,Math.sin(w.bt*31)*.3);setAnim(w.g,'run',dt,1.6);
   if(w.bt>2.8){w.dead=1;w.yo=.18;w.g.rotation.set(-Math.PI/2*.96,w.ang,0);w.g.position.set(w.x,.18,w.z);w.g.userData.mesh.material.forEach(m=>m.color.setHex(0x1a1614));f.hunter=1;const it=ITEMS2.find(i=>i.id==='gkey');it.x=w.x+.9;it.z=w.z+.5;it.mesh.position.set(it.x,.2,it.z);it.mesh.visible=!f.gkey;danger=0}return}
  const inB=zoneOf(P.x,P.z)===1;
- if(w.st==='idle'){setAnim(w.g,'idle',dt,.9);w.g.position.set(w.x,0,w.z);w.g.rotation.y=w.ang;w.lt=(P.light&&inB&&!S.hid)?(w.lt||0)+dt:0;if(w.lt>3&&d<26&&los(w.x,w.z,P.x,P.z)&&(w.grace||0)<=0){w.st='chase';w.lt=0;sfx.growl&&sfx.growl(w.x,w.z,2);shake=Math.max(shake,.25);say('حاجة اتحركت في الضلمة… الضو شدّها!',2400)}w.grace=(w.grace||0)-dt;return}
+ if(w.st==='idle'){setAnim(w.g,'idle',dt,.9);w.g.position.set(w.x,0,w.z);w.g.rotation.y=w.ang;w.lt=(P.light&&inB&&!S.hid)?(w.lt||0)+dt:0;if(w.lt>0){w.ang+=ang(w.ang,Math.atan2(P.x-w.x,P.z-w.z))*Math.min(1,3*dt);w.g.rotation.y=w.ang;if(w.lt<.1)sfx.growl&&sfx.growl(w.x,w.z,1)}if(w.lt>3&&d<60&&(w.grace||0)<=0){w.st='chase';w.lt=0;sfx.growl&&sfx.growl(w.x,w.z,2);shake=Math.max(shake,.25);say('حاجة اتحركت في الضلمة… الضو شدّها!',2400)}w.grace=(w.grace||0)-dt;return}
  if(w.st==='flee'){w.ft-=dt;w.lt=0;const c=[[119.5,52],[142,52],[119.5,81],[142,81]].sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.z)-Math.hypot(a[0]-P.x,a[1]-P.z))[0];moveW(w,c[0],c[1],3.4,dt);drawW(w,3.4,dt);if(w.ft<=0){w.st='idle';w.grace=5}return}
  /* مطاردة: بتكمل حتى لو اللاعب وقف */
  if(S.hid){w.st='idle';w.grace=4;return}
